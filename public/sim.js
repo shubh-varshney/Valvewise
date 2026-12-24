@@ -163,10 +163,10 @@
       v.T = Math.min(320, Math.max(0, v.T + gain / V0));
       const room = Math.max(vol * 0.01, vol - v.V), gasP = () => v.gas * (v.T + 273) / room;
       if (gasP() < BLANKET) v.gas = BLANKET * room / (v.T + 273);
-      let P = gasP() + vapour(v.T) - vapour(25) - BLANKET; v.relief = false;
+      let P = gasP() + vapour(v.T) - vapour(25) - BLANKET; v.relief = v.lifted !== undefined && s.t - v.lifted < 300;   // a relief valve opens and shuts quickly; show it as open for 5 minutes
       const psv = (p.reliefs[n.id] || []).filter(r => !s.fault[r.id]).sort((a, b) => a.v.set - b.v.set)[0];
       if (psv && (P > psv.v.set || spill > 0)) {
-        v.relief = true; log(s, 'relief', psv.id, { on: n.id });
+        v.relief = true; v.lifted = s.t; log(s, 'relief', psv.id, { on: n.id });
         if (P > psv.v.set) { v.gas *= Math.exp(-dt / 60); const boil = Math.min(3000, 900 * Math.max(0, vapour(v.T) - vapour(25) - BLANKET - psv.v.set)); v.T -= boil * dt / 4180 / V0; P = Math.max(psv.v.set, gasP() + vapour(v.T) - vapour(25) - BLANKET); }
       } else if (spill > 0) P = Math.max(P, 10);   // full of liquid with nowhere to go
       v.temp = v.T; v.pressure = P; v.level = v.V / vol * 100;
@@ -215,7 +215,7 @@
     if (!bad.length) for (const n of g.nodes) for (const mode of FAILS[type(n)] || []) {
       if (!p.ins[n.id].length && !p.outs[n.id].length) continue;
       if (mode === 'open' && n.v.open >= 100) continue;
-      const s = copy(base); s.events = []; s.done = {}; s.t = 0; s.fault[n.id] = mode;
+      const s = copy(base); s.events = []; s.done = {}; s.t = 0; for (const v of Object.values(s.ves)) delete v.lifted; s.fault[n.id] = mode;
       yield 1; const top = run(p, s, WATCH); list.push({ node: n.id, mode, bad: s.events.filter(e => e.bad), peak: top, trips: s.events.filter(e => e.code === 'trip'), relief: s.events.some(e => e.code === 'relief') });
     }
     return { normal, list, held: list.filter(x => !x.bad.length).length, steady: !bad.length };

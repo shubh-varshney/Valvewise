@@ -27,7 +27,8 @@
       },
       gain: { steady: (a, b) => `The plant then runs steadily, and ${a} of ${b} tests stay within limits.`, more: (a, b) => `${a} of ${b} tests then stay within limits.`, less: 'The same number of tests hold, but fewer limits are passed.', practice: 'Good practice: a closed vessel needs a last line of defence, even if no test needed it.' },
       layout: { novessel: 'Add at least one tank or reactor.', loose: n => `${n} is not connected.`, noin: n => `Nothing flows into ${n}.`, noout: n => `${n} has no way out.`, nofeed: n => `${n} has no feed.`, nocool: n => `${n} has no cooling water.`, novent: n => `${n} has nowhere to vent. Join it to a flare.`, wrongparam: n => `${n} cannot measure that here. Pumps have flow; vessels have temperature, pressure and level.` },
-      note: 'This is a teaching model with water-like liquid and one simple reaction. Use it to learn and compare ideas, not to design or operate a real plant.', done: 'Change made', board: 'Plant board', connect: n => `Join from ${n}`
+      note: 'This is a teaching model with water-like liquid and one simple reaction. Use it to learn and compare ideas, not to design or operate a real plant.', done: 'Change made', board: 'Plant board', connect: n => `Join from ${n}`,
+      view: 'View', flat: '2D', solid: '3D', loading3: 'Loading the 3D view.', no3: 'The 3D view needs WebGL, which this browser has turned off. Staying in 2D.', zoomIn: 'Zoom in', zoomOut: 'Zoom out', left: 'Turn left', right: 'Turn right', reset: 'Reset view', full: 'Full screen', hint3: 'Drag the background to turn the plant. Drag a part to move it.', key: { feed: 'Feed', product: 'Product', cooling: 'Cooling water', heating: 'Hot water', relief: 'Vented gas' }
     },
     hi: {
       title: 'प्लांट बनाएँ', hint: 'पार्ट्स को बोर्ड पर खींचें, उन्हें जोड़ें, फिर चलाएँ दबाएँ।', starters: { reactor: 'कूल्ड रिएक्टर', tank: 'टैंक और पंप', line: 'रिएक्टर लाइन', blank: 'खाली बोर्ड' }, start: 'यहाँ से शुरू करें',
@@ -54,7 +55,8 @@
       },
       gain: { steady: (a, b) => `तब प्लांट स्थिर चलता है, और ${b} में से ${a} जाँचें सीमा में रहती हैं।`, more: (a, b) => `तब ${b} में से ${a} जाँचें सीमा में रहती हैं।`, less: 'सफल जाँचें उतनी ही रहती हैं, पर कम सीमाएँ पार होती हैं।', practice: 'अच्छा तरीका: बंद वेसल को आखिरी सुरक्षा चाहिए, भले ही किसी जाँच में उसकी ज़रूरत न पड़ी हो।' },
       layout: { novessel: 'कम से कम एक टैंक या रिएक्टर जोड़ें।', loose: n => `${n} जुड़ा नहीं है।`, noin: n => `${n} में कुछ नहीं आ रहा।`, noout: n => `${n} से निकलने का रास्ता नहीं है।`, nofeed: n => `${n} में फ़ीड नहीं है।`, nocool: n => `${n} में ठंडा पानी नहीं है।`, novent: n => `${n} के निकलने की जगह नहीं है। इसे फ्लेयर से जोड़ें।`, wrongparam: n => `${n} यहाँ यह नहीं माप सकता। पंप में फ्लो होता है; वेसल में तापमान, दबाव और लेवल।` },
-      note: 'यह सीखने के लिए बना सरल मॉडल है, जिसमें पानी जैसा तरल और एक साधारण रिएक्शन है। इससे सीखें और विचारों की तुलना करें; असली प्लांट को डिज़ाइन करने या चलाने के लिए इस्तेमाल न करें।', done: 'बदलाव हो गया', board: 'प्लांट बोर्ड', connect: n => `${n} से जोड़ें`
+      note: 'यह सीखने के लिए बना सरल मॉडल है, जिसमें पानी जैसा तरल और एक साधारण रिएक्शन है। इससे सीखें और विचारों की तुलना करें; असली प्लांट को डिज़ाइन करने या चलाने के लिए इस्तेमाल न करें।', done: 'बदलाव हो गया', board: 'प्लांट बोर्ड', connect: n => `${n} से जोड़ें`,
+      view: 'दृश्य', flat: '2D', solid: '3D', loading3: '3D दृश्य खुल रहा है।', no3: '3D दृश्य के लिए WebGL चाहिए, जो इस ब्राउज़र में बंद है। 2D ही दिखेगा।', zoomIn: 'पास लाएँ', zoomOut: 'दूर करें', left: 'बाएँ घुमाएँ', right: 'दाएँ घुमाएँ', reset: 'दृश्य रीसेट करें', full: 'पूरी स्क्रीन', hint3: 'प्लांट घुमाने के लिए खाली जगह खींचें। पार्ट को खींचकर उसकी जगह बदलें।', key: { feed: 'फ़ीड', product: 'प्रोडक्ट', cooling: 'ठंडा पानी', heating: 'गर्म पानी', relief: 'निकली गैस' }
     }
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = { TEXT }; return; }
@@ -70,10 +72,14 @@
   let rev = null, revOf = '', before = null, busy = 0, job = 0, refs = {}, tv = null;
 
   const by = id => g.nodes.find(n => n.id === id), t = n => Sim.type(n);
+  let solid = false, three = null;   // the 3D view, made the first time it is opened
+  const box3 = h('div', { id: 'plant3d', hidden: true });
   function read() { try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } }
-  function save() { try { localStorage.setItem(STORE, JSON.stringify({ g, sample })); } catch { /* storage may be off */ } }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify({ g, sample, solid })); } catch { /* storage may be off */ } }
   function open(raw, name) { stop(); job++; busy = 0; g = Sim.normalise(raw); sample = name || ''; sel = null; rev = null; before = null; undo = []; last = JSON.stringify(g); reset(); save(); }
   const old = read(); if (old && old.g) open(old.g, old.sample); else open(Sim.STARTERS.reactor, 'reactor');
+
+  solid = !!(old && old.solid);
 
   /* ---- running ---- */
   function reset() { stop(); sim = Sim.begin(g); pl = Sim.plan(g); hist = {}; clock = 0; paused = false; record(); }
@@ -131,8 +137,33 @@
   const under = e => { const x = document.elementFromPoint(e.clientX, e.clientY), n = x && x.closest('#plant [data-id]'); return n ? n.dataset.id : null; };
   const BODY = 'M-47 -46C-47 -80 47 -80 47 -46V34C47 65 -47 65 -47 34Z', WIDE = 'M-54 -46C-54 -80 54 -80 54 -46V46C54 80 -54 80 -54 46Z';
   function icon(n) { return { id: n.id, type: t(n), ...n.v }; }
+  /* ---- 3D view ---- */
+  const status3 = n => {
+    const w = c(), u = w.units, v = sim.ves[n.id], fault = sim.fault[n.id], k = t(n);
+    if (v) return { value: `${num(v.temp)} ${u.temp}, ${num(v.pressure, 1)} ${u.pressure}, ${num(v.level)}%`, bad: v.temp > n.v.tmax || v.pressure > n.v.pmax || v.level >= Sim.FULL };
+    return { value: readout(n), bad: !!fault };
+  };
+  function show(on) {
+    solid = on; save(); face(); if (!on) return board();
+    if (three) { board(); three.fit(); return; }
+    box3.classList.add('wait'); box3.dataset.wait = c().loading3;
+    Plant3D.load().then(() => { three = Plant3D.create(box3, { pick, move: (id, x, y) => { const n = by(id); if (!n) return; n.x = x; n.y = y; tidy(n); board(); }, drop: moved }); box3.classList.remove('wait'); if (st.view === 'build' && solid) { board(); three.fit(); } })
+      .catch(() => { box3.replaceChildren(); box3.classList.remove('wait'); solid = false; save(); face(); board(); toast(c().no3); });
+  }
+  function face() {
+    const svg = $('#plant'), top = $('#viewbar'), w = c(); if (!svg) return; svg.style.display = solid ? 'none' : ''; box3.hidden = !solid;
+    const b = (key, label, text, fn) => h('button', { 'data-k': key, 'aria-label': label, title: label, onclick: fn }, text);
+    App.keep(() => top.replaceChildren(h('div', { class: 'seg', role: 'group', 'aria-label': w.view }, [h('button', { 'data-k': 'v2', 'aria-pressed': String(!solid), onclick: () => show(false) }, w.flat), h('button', { 'data-k': 'v3', 'aria-pressed': String(solid), onclick: () => show(true) }, w.solid)]),
+      ...(solid ? [h('ul', { class: 'key3' }, ['feed', 'product', 'cooling', 'heating'].map(k => h('li', {}, [h('i', { style: `background:#${Plant3D.COLOUR[k].toString(16).padStart(6, '0')}` }), w.key[k]]))), h('span', { class: 'gapfill' }), h('div', { class: 'seg' }, [b('z1', w.zoomIn, '+', () => three && three.zoom(0.85)), b('z2', w.zoomOut, '−', () => three && three.zoom(1.18)), b('t1', w.left, '↺', () => three && three.turn(0.35)), b('t2', w.right, '↻', () => three && three.turn(-0.35))]), h('button', { 'data-k': 'z0', onclick: () => three && three.fit() }, w.reset)] : [h('span', { class: 'gapfill' })]),
+      ...(document.fullscreenEnabled ? [h('button', { 'data-k': 'fs', onclick: () => { if (document.fullscreenElement) document.exitFullscreen(); else $('.plantbox').requestFullscreen().catch(() => {}); }, 'aria-label': w.full, title: w.full }, '⛶')] : [])));
+    const hint = $('#hint3'); if (hint) { hint.hidden = !solid; hint.textContent = w.hint3; }
+  }
   function board() {
     const svg = $('#plant'); if (!svg) return;
+    if (solid) {
+      if (!three) return; const roles = Sim.roles(g);
+      three.set(g, roles, g.edges.map((e, i) => route(icon2(by(e.from)), icon2(by(e.to)), roles[i]).d), sel, n => `${n.id}, ${c().kinds[n.kind]}${sim.fault[n.id] ? ', ' + c().broken : ''}`); return live();
+    }
     App.keep(() => {
       svg.replaceChildren(s('defs', {}, s('pattern', { id: 'grid', width: 20, height: 20, patternUnits: 'userSpaceOnUse' }, s('circle', { cx: 10, cy: 10, r: 1, class: 'dot' }))), s('rect', { width: W, height: H, fill: 'url(#grid)' }));
       refs = { pipe: [], ves: {}, read: {}, spin: {}, puff: {} };
@@ -175,7 +206,12 @@
   /* Moving a part does not change how the plant works, so the run and the review stay valid. */
   function moved() { const now = JSON.stringify(g); if (now !== last) { undo.push(last); if (revOf === key(JSON.parse(last))) revOf = key(g); last = now; save(); } board(); bar(); }
   const key = x => JSON.stringify([x.nodes.map(n => [n.id, n.kind, n.v]), x.edges]);
+  function readout(n) {
+    const u = c().units, k = t(n), fault = sim.fault[n.id]; let q = 0; g.edges.forEach((e, i) => { if (k === 'source' ? e.from === n.id : e.to === n.id) q += sim.flow[i] || 0; });
+    return fault ? c().breaks[fault] : ['valve', 'pump', 'source'].includes(k) ? (sim.t ? `${num(q, 1)} ${u.flow}` : k === 'valve' ? (n.v.auto ? '' : `${n.v.open}%`) : `${n.v.rate} ${u.flow}`) : n.v.set !== undefined ? `${n.v.set} ${u[n.kind === 'relief' ? 'pressure' : n.v.param]}` : n.kind === 'cooler' || k === 'sink' ? '' : c().params[n.v.param];
+  }
   function live() {
+    if (solid) { if (three) three.update(sim, status3, playing); return; }
     const u = c().units;
     refs.pipe.forEach((f, i) => { if (!f) return; const e = g.edges[i], q = sim.flow[i] || 0, vent = by(e.to).kind === 'relief' ? sim.ves[e.from] && sim.ves[e.from].relief : by(e.from).kind === 'relief' && g.edges.some(x => x.to === e.from && sim.ves[x.from] && sim.ves[x.from].relief); const on = q > 0.05 || vent; f.style.display = on ? '' : 'none'; f.style.animationDuration = Math.max(0.35, 6 / Math.max(3, q)).toFixed(1) + 's'; f.style.animationPlayState = playing ? 'running' : 'paused'; });
     for (const id in refs.ves) {
@@ -186,9 +222,9 @@
       [`${num(v.temp)} ${u.temp}`, `${num(v.pressure, 1)} ${u.pressure}`, `${num(v.level)} %`].forEach((x, i) => { r.lines[i].textContent = x; r.lines[i].classList.toggle('red', [hot, press, over][i]); });
     }
     for (const n of g.nodes) {
-      const r = refs.read[n.id]; if (!r) continue; const k = t(n), fault = sim.fault[n.id];
+      const r = refs.read[n.id]; if (!r) continue; const k = t(n);
       let q = 0; g.edges.forEach((e, i) => { if (k === 'source' ? e.from === n.id : e.to === n.id) q += sim.flow[i] || 0; });
-      r.textContent = fault ? c().breaks[fault] : ['valve', 'pump', 'source'].includes(k) ? (sim.t ? `${num(q, 1)} ${u.flow}` : k === 'valve' ? (n.v.auto ? '' : `${n.v.open}%`) : `${n.v.rate} ${u.flow}`) : n.v.set !== undefined ? `${n.v.set} ${u[n.kind === 'relief' ? 'pressure' : n.v.param]}` : n.kind === 'cooler' || k === 'sink' ? '' : c().params[n.v.param];
+      r.textContent = readout(n);
       if (refs.spin[n.id]) refs.spin[n.id].style.display = playing && q > 0.05 ? '' : 'none';
       if (refs.puff[n.id]) refs.puff[n.id].style.display = g.edges.some(e => e.to === n.id && by(e.from).kind === 'relief' && g.edges.some(x => x.to === e.from && sim.ves[x.from] && sim.ves[x.from].relief)) ? '' : 'none';
       const el = r.parentNode; el.classList.toggle('acts', !!sim.tripped[n.id] && n.kind === 'trip'); el.classList.toggle('guard', !!sim.tripped[n.id] && n.kind === 'alarm');
@@ -207,7 +243,7 @@
   function fromPalette(e, kind) {
     if (e.button) return; const x0 = e.clientX, y0 = e.clientY; let ghost = null;
     follow(ev => { if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return; if (!ghost) { ghost = h('div', { class: 'ghostpart' }, thumb(kind)); document.body.append(ghost); } ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; },
-      ev => { if (!ghost) return; ghost.remove(); dragged = true; setTimeout(() => { dragged = false; }, 0); const r = $('#plant').getBoundingClientRect(); if (ev.type === 'pointerup' && ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom) { const p = point(ev), n = { x: p.x, y: p.y }; tidy(n); add(kind, n); } });
+      ev => { if (!ghost) return; ghost.remove(); dragged = true; setTimeout(() => { dragged = false; }, 0); const r = (solid ? box3 : $('#plant')).getBoundingClientRect(); if (ev.type === 'pointerup' && ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom) { const p = solid ? three && three.boardAt(ev) : point(ev); if (!p) return; const n = { x: p.x, y: p.y }; tidy(n); add(kind, n); } });
   }
   let dragged = false;
   function thumb(kind) {
@@ -279,7 +315,7 @@
     setTimeout(work, 20);
   }
   function watch(node, mode) {
-    reset(); if (node) { Sim.run(pl, sim, Sim.SETTLE); sim.t = 0; sim.events = []; sim.done = {}; hist = {}; record(); sel = node; const v = rev.tests.list.find(x => x.node === node && x.mode === mode); const b = v && v.bad.find(x => sim.ves[x.node]); if (b) tv = b.node; }
+    reset(); if (node) { Sim.run(pl, sim, Sim.SETTLE); sim.t = 0; for (const v of Object.values(sim.ves)) delete v.lifted; sim.events = []; sim.done = {}; hist = {}; record(); sel = node; const v = rev.tests.list.find(x => x.node === node && x.mode === mode); const b = v && v.bad.find(x => sim.ves[x.node]); if (b) tv = b.node; }
     draw(); $('#builder').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     if (node) breakPart(node, mode); else play();
   }
@@ -318,9 +354,9 @@
     const kids = [h('div', { class: 'pagehead' }, [h('div', {}, [h('h2', {}, w.title), h('p', { class: 'hint' }, w.hint)]), h('div', { class: 'bar' }, [start, h('button', { id: 'bundo', onclick: back }, w.undo), h('button', { class: 'main', id: 'bsend', onclick: send }, w.study)])]),
       h('div', { id: 'builder' }, [
         h('nav', { class: 'palette', 'aria-label': w.parts }, Object.entries(GROUPS).map(([k, list]) => h('div', {}, [h('h4', {}, w.groups[k]), h('div', {}, list.map(x => h('button', { 'data-k': 'p' + x, onpointerdown: e => fromPalette(e, x), onclick: () => { if (!dragged) add(x); } }, [thumb(x), h('span', {}, w.kinds[x])])))]))),
-        h('div', { class: 'plantbox live' }, [svg, h('div', { id: 'runbar', class: 'bar' })]), h('aside', { id: 'partpanel' })]),
+        h('div', { class: 'plantbox live' }, [h('div', { id: 'viewbar', class: 'bar' }), svg, box3, h('p', { id: 'hint3', class: 'hint', hidden: true }), h('div', { id: 'runbar', class: 'bar' })]), h('aside', { id: 'partpanel' })]),
       h('div', { class: 'below' }, [h('section', { id: 'trends' }), h('section', { id: 'simlog' })]), h('section', { id: 'review' })];
-    queueMicrotask(draw); return kids;
+    queueMicrotask(() => { if (st.view !== 'build' || !$('#plant')) return; face(); draw(); if (solid) show(true); }); return kids;
   }
   App.views.build = page;
   App.build = { undo: back, leave: stop, data: () => ({ g, sample }), restore: x => { if (x && x.g) open(x.g, x.sample); }, open };
