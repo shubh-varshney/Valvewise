@@ -6,17 +6,52 @@ Prototype for CodeBuild 2.0. It prepares a draft for a hazard and operability (H
 
 ![A cooling valve fails shut and the effect reaches the relief valve](docs/screenshot.png)
 
-## Run it
+## Set it up
 
-You need [Node.js](https://nodejs.org) 20.12 or newer. There is nothing to install.
+### Quickest way: nothing to install
 
-```
-npm start
-```
+1. On this page, choose **Code**, then **Download ZIP**.
+2. Unzip the file. On Windows, right-click it and choose **Extract All**.
+3. Open the unzipped folder, then the `public` folder, and double-click `index.html`.
 
-Open http://localhost:8000. To run the tests: `npm test`.
+Everything works this way except reading a photo of a diagram.
 
-You can also open `public/index.html` directly. Everything works that way except reading a photo.
+### Full version: with photo reading
+
+1. Install [Node.js](https://nodejs.org) 20.12 or newer. To check your version, run `node -v`.
+2. Get the code. Use the ZIP as above, or [Git](https://git-scm.com):
+
+   ```
+   git clone https://github.com/shubh-varshney/Valvewise.git
+   ```
+
+3. Open a terminal in the project folder, the one that contains `package.json`:
+
+   ```
+   cd Valvewise
+   ```
+
+   If you used the ZIP, the folder is called `Valvewise-main`. On Windows, you can open it, type `cmd` in the address bar and press Enter.
+4. Optional, for photo reading only: get a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). Make a copy of `.env.example` named `.env` and put your key after `GEMINI_API_KEY=`. Never share or upload this file.
+5. Start the app. There are no packages to install:
+
+   ```
+   npm start
+   ```
+
+6. Open http://localhost:8000 in your browser. Keep the terminal open while you use the app, and press Ctrl+C in it to stop.
+
+### If something goes wrong
+
+| Problem | Fix |
+| --- | --- |
+| `npm` or `node` is not recognised | Install Node.js, then close and reopen the terminal. |
+| `Could not read package.json` | The terminal is in the wrong folder. Go to the one that contains `package.json`. |
+| PowerShell says running scripts is disabled | Run `node server.js` instead of `npm start`. |
+| `EADDRINUSE` | Port 8000 is in use. Add `PORT=8010` on its own line in `.env`, start again, and open http://localhost:8010. |
+| `No Gemini key is set` | Do step 4, then stop and start the app. |
+
+To run the tests: `npm test`.
 
 ## Try this
 
@@ -58,7 +93,7 @@ You can also open `public/index.html` directly. Everything works that way except
 
 ## Reading a diagram photo
 
-Choose **New study**, then **Read a photo**. First copy `.env.example` to `.env`, add a Gemini API key, and restart. The image is sent to Google's Gemini API, so do not upload confidential drawings. If the model name is refused, set another image-capable model in `GEMINI_MODEL`.
+Choose **New study**, then **Read a photo**. This needs a Gemini API key: see step 4 of the full setup. The image is sent to Google's Gemini API, so do not upload confidential drawings. If the model name is refused, set another image-capable model in `GEMINI_MODEL`.
 
 The result is only a starting point. Fix it in **Edit diagram** and confirm it before any failure can run.
 
