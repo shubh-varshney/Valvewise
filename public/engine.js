@@ -15,17 +15,27 @@
     const g = { name: String((raw && raw.name) || 'Untitled').slice(0, 80), nodes: [], edges: [] };
     const seen = new Set();
     const num = (v, max, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(max, Math.max(0, +v)) : d);
+    const real = v => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1e5, Math.max(-1e3, v)) : null);
     for (const n of (raw && Array.isArray(raw.nodes) ? raw.nodes : []).slice(0, 200)) {
       if (!n || typeof n !== 'object') continue;
       const id = String(n.id || '').trim().slice(0, 24);
       if (!id || seen.has(id) || !TYPES.includes(n.type)) continue;
       seen.add(id);
       const o = { id, type: n.type, label: String(n.label || '').slice(0, 40), x: num(n.x, 1000, 500), y: num(n.y, 640, 320) };
-      if (n.type === 'vessel') o.exothermic = n.exothermic === true;
+      if (n.type === 'vessel') {
+        o.exothermic = n.exothermic === true;
+        const ops = {};   // operating limits: { temp: [normal, limit], ... }
+        for (const p of ['temp', 'pressure', 'level']) {
+          const v = n.ops && n.ops[p], w = Array.isArray(v) ? [real(v[0]), real(v[1])] : [null, null];
+          if (w[0] !== null || w[1] !== null) ops[p] = w;
+        }
+        if (Object.keys(ops).length) o.ops = ops;
+      }
       if (INSTRUMENTS.includes(n.type)) {
         o.param = PARAMS.includes(n.param) ? n.param : 'temp';
         o.limit = n.limit === 'low' ? 'low' : 'high';
       }
+      if ((n.type === 'relief' || INSTRUMENTS.includes(n.type)) && real(n.set) !== null) o.set = real(n.set);
       if (n.off === true && (n.type === 'relief' || INSTRUMENTS.includes(n.type))) o.off = true;   // out of service
       if (Number.isFinite(n.confidence)) o.confidence = Math.min(1, Math.max(0, n.confidence));
       g.nodes.push(o);
@@ -52,6 +62,15 @@
       if (!links.length) out.push({ node: n.id, code: 'unconnected' });
       if (n.type === 'vessel' && !g.edges.some(e => e.from === n.id && e.role === 'relief')) out.push({ node: n.id, code: 'norelief' });
       if (n.confidence !== undefined && n.confidence < 0.7) out.push({ node: n.id, code: 'unsure' });
+      if (['relief', 'trip', 'alarm'].includes(n.type)) {   // set points against the vessel's operating limits
+        const param = n.type === 'relief' ? 'pressure' : n.param, low = n.type !== 'relief' && n.limit === 'low';
+        for (const e of links) {
+          const v = g.nodes.find(x => x.id === (e.from === n.id ? e.to : e.from)), o = v && v.ops && v.ops[param];
+          if (!o || o[0] === null || o[1] === null) continue;
+          if (n.set === undefined) out.push({ node: n.id, code: 'noset' });
+          else if (low ? n.set >= o[0] : n.set <= o[0] || n.set > o[1]) out.push({ node: n.id, code: 'setpoint' });
+        }
+      }
     }
     return out;
   }
@@ -179,7 +198,18 @@
   /* Example 5 x 5 matrix. */
   const risk = (s, l) => { const v = s * l; return v >= 15 ? 'very' : v >= 10 ? 'high' : v >= 5 ? 'medium' : 'low'; };
 
-  const api = { deviation, key, signature, risk, TYPES, ROLES, PARAMS, FAILURES, INSTRUMENTS, normalise, check, trace, study, path };
+  /* Layers that stand between a cause and a hazard: every safeguard on the path. */
+  const layersOf = r => { const m = new Map(); for (const e of r.path) for (const k of e.safeguards) m.set(k.id, k); return [...m.values()]; };
+  /* Simple LOPA in powers of ten. f: cause once in 10^f years. c: a layer fails once in 10^c demands. t: target once in 10^t years.
+     Returns null until every value is chosen. SIL bands use the low-demand risk reduction ranges: SIL 1 up to 100, SIL 2 up to 1,000, SIL 3 up to 10,000. */
+  function lopa(v, layers) {
+    const act = layers.filter(k => k.type !== 'indicator');
+    if (!Number.isInteger(v.f) || !Number.isInteger(v.t) || act.some(k => !Number.isInteger(v.c[k.id]))) return null;
+    const total = act.reduce((a, k) => a + v.c[k.id], v.f), short = Math.max(0, v.t - total);
+    return { total, short, sil: short === 0 ? 0 : short <= 2 ? 1 : short === 3 ? 2 : short === 4 ? 3 : 4 };
+  }
+
+  const api = { layersOf, lopa, deviation, key, signature, risk, TYPES, ROLES, PARAMS, FAILURES, INSTRUMENTS, normalise, check, trace, study, path };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -8,13 +8,13 @@
 </head>
 <body>
 <header>
-  <h1><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M3 7v18L29 7v18z"/></svg>Valvewise</h1>
+  <h1><button id="logo" aria-label="Valvewise, home"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M3 7v18L29 7v18z"/></svg>Valvewise</button></h1>
   <nav id="views" aria-label="Views"></nav>
   <div class="tools"><button id="new" data-t="newStudy"></button><button id="save" data-t="save"></button>
     <div class="seg" role="group" aria-label="Language"><button data-lang="en" lang="en">English</button><button data-lang="hi" lang="hi">हिन्दी</button></div></div>
 </header>
 <p id="msg" role="status" hidden></p>
-<main id="diagram">
+<main id="diagram" class="live">
   <div class="sheetframe">
     <div class="board"><svg id="svg"></svg>
       <div class="zoom"><button id="zin" data-label="zoomIn">+</button><button id="zout" data-label="zoomOut">−</button><button id="zfit" data-t="fit"></button></div>
@@ -41,6 +41,6 @@
 <div id="toast" role="status" hidden></div>
 <input type="file" id="img" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="json" accept=".json,application/json" hidden>
 <script src="engine.js"></script><script src="samples.js"></script><script src="text.js"></script>
-<script src="live.js"></script><script src="core.js"></script><script src="diagram.js"></script><script src="views.js"></script><script src="app.js"></script>
+<script src="live.js"></script><script src="core.js"></script><script src="diagram.js"></script><script src="views.js"></script><script src="home.js"></script><script src="layers.js"></script><script src="app.js"></script>
 </body>
 </html>

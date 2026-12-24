@@ -3,8 +3,8 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg', STORE = 'valvewise-study';
   const st = {
-    g: null, ok: false, meta: {}, ratings: {}, actions: [], sample: 'reactor', photo: null,   // the study
-    lang: 'en', view: 'diagram', tab: 'fail', sel: null, run: null, shown: 0, timer: 0, link: null, linkRole: 'process', filter: 'all', cell: null,   // the screen
+    g: null, ok: false, meta: {}, ratings: {}, actions: [], lopa: {}, team: [], sample: 'reactor', photo: null,   // the study
+    lang: 'en', view: 'home', grid: false, tab: 'fail', sel: null, run: null, shown: 0, timer: 0, link: null, linkRole: 'process', filter: 'all', cell: null,   // the screen
     undo: [], redo: [], last: '', playing: false, again: null, box: null   // box = visible part of the board
   };
   const t = () => Words.T[st.lang], node = id => st.g.nodes.find(n => n.id === id), $ = s => document.querySelector(s);
@@ -42,14 +42,18 @@
   /* ---- the study as a file ---- */
   const text = (v, n) => String(v === undefined || v === null ? '' : v).slice(0, n);
   const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-  const pack = () => ({ valvewise: 2, meta: st.meta, confirmed: st.ok, sample: st.sample, diagram: st.g, ratings: st.ratings, actions: st.actions });
+  const pack = () => ({ valvewise: 3, meta: st.meta, confirmed: st.ok, sample: st.sample, diagram: st.g, ratings: st.ratings, actions: st.actions, lopa: st.lopa, team: st.team });
   function unpack(raw) {
     const p = raw && raw.diagram ? raw : { diagram: raw }, m = p.meta || {}, g = Engine.normalise(p.diagram), ratings = {};
     for (const [k, v] of Object.entries(p.ratings || {}).slice(0, 2000)) {
       const one = x => (Number.isInteger(x) && x >= 1 && x <= 5 ? x : 0);
       if (v && typeof v === 'object') ratings[k] = { s: one(v.s), l: one(v.l), sig: text(v.sig, 4000) };
     }
-    return { g, ratings, meta: { title: text(m.title || g.name, 80), by: text(m.by, 60), rev: text(m.rev || 'A', 10), date: /^\d{4}-\d\d-\d\d$/.test(m.date) ? m.date : today() },
+    const lopa = {}, whole = (x, a, b) => (Number.isInteger(x) && x >= a && x <= b ? x : undefined);
+    for (const [k, v] of Object.entries(p.lopa || {}).slice(0, 2000)) if (v && typeof v === 'object')
+      lopa[k] = { f: whole(v.f, 0, 3), t: whole(v.t, 3, 6), c: Object.fromEntries(Object.entries(v.c || {}).slice(0, 50).filter(([, x]) => whole(x, 0, 3) !== undefined)), sig: text(v.sig, 4000) };
+    const team = (Array.isArray(p.team) ? p.team : []).slice(0, 12).filter(a => a && typeof a === 'object').map(a => ({ name: text(a.name, 60), role: Object.keys(Words.T.en.jobs).includes(a.role) ? a.role : 'other' }));
+    return { g, ratings, lopa, team, meta: { title: text(m.title || g.name, 80), by: text(m.by, 60), rev: text(m.rev || 'A', 10), date: /^\d{4}-\d\d-\d\d$/.test(m.date) ? m.date : today() },
       actions: (Array.isArray(p.actions) ? p.actions : []).slice(0, 500).filter(a => a && typeof a === 'object').map(a => ({ key: text(a.key, 200), text: text(a.text, 300), owner: text(a.owner, 60),
         due: /^\d{4}-\d\d-\d\d$/.test(a.due) ? a.due : '', status: ['open', 'doing', 'done'].includes(a.status) ? a.status : 'open' })) };
   }
@@ -88,6 +92,11 @@
     return good ? { s: v.s, l: v.l, risk: v.s && v.l ? Engine.risk(v.s, v.l) : null } : { s: 0, l: 0, risk: null };
   }
   function rate(r, s, l) { if (s) st.ratings[Engine.key(r)] = { s, l, sig: Engine.signature(r) }; else delete st.ratings[Engine.key(r)]; save(); App.draw(); }
+  /* Layer values belong to one path and its safeguards, like ratings. */
+  function lopa(r) {
+    const v = st.lopa[Engine.key(r)], layers = Engine.layersOf(r), good = v && v.sig === Engine.signature(r) ? v : { c: {} };
+    return { v: good, layers, result: Engine.lopa(good, layers) };
+  }
   const actionFor = r => st.actions.find(a => a.key === Engine.key(r));
   const devText = ev => { const d = Engine.deviation(ev); return t().dev(t().words[d.word], t().params[d.param]); };
   const causeText = r => `${r.node} ${t().modes[r.mode]}`;
@@ -98,5 +107,5 @@
   }
 
   window.App = { st, t, node, $, h, s, select, msg, toast, keep, pack, load, save, stored, today, changed, touched, undo: () => back(st.undo, st.redo), redo: () => back(st.redo, st.undo),
-    rows, hazards, rating, rate, actionFor, devText, causeText, guards, totals, draw() {} };
+    rows, hazards, rating, rate, lopa, actionFor, devText, causeText, guards, totals, draw() {} };
 })();

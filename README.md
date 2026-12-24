@@ -20,13 +20,18 @@ You can also open `public/index.html` directly. Everything works that way except
 
 ## Try this
 
-1. On the **Cooled reactor** sample, click **V-101**, then **If V-101 fails shut**. The effect moves through the reactor to the relief valve, and a gap is reported: the only temperature safeguard is an indicator.
+1. Choose **Try the demo**. On the diagram, click **V-101**, then **If V-101 fails shut**. The effect moves through the reactor to the relief valve, and a gap is reported: the only temperature safeguard is an indicator.
 2. Click the reactor, **R-101**, to work backwards: every single failure that causes trouble there.
 3. Choose **Add a trip here**, then **Confirm and run again**. Playback now stops at the trip. Press **Next** to see what happens if the trip does not work.
 4. Click the trip and take it out of service. The gap returns.
-5. Open **Worksheet**, click **Rate** to place each hazard on the risk grid, and add actions, then **Risk matrix** and **Report**.
+5. Open **Worksheet**, click **Rate** to place each hazard on the risk grid, and add actions, switch to **Risk matrix**, then follow **Next** to **Layers**, **Actions** and **Report**.
 
 ## Features
+
+- **Home page** with a live demo and the five steps of a study. Each step shows its status, and every page has a **Next** button.
+- **Operating limits and set points**: enter normal values and limits for each vessel. Valvewise warns if a relief valve, alarm or trip is set outside them.
+- **Layers**: a simple layer of protection analysis (LOPA). You choose how often the cause happens, how reliable each layer is and the target. It shows the missing protection and the matching SIL band. Example values are for practice only.
+- **Study team** recorded in the report.
 
 - **Worksheet** in HAZOP style: equipment, deviation, cause, what happens, safeguards, severity, likelihood, risk and action. Export as CSV.
 - **Ratings stay with the engineer.** Valvewise never guesses severity or likelihood. If the path or its safeguards change, the old rating is dropped.
@@ -38,6 +43,8 @@ You can also open `public/index.html` directly. Everything works that way except
 - **Close a gap in one click**: add a trip where the gap is, confirm the diagram, and the failure runs again and stops at the trip.
 - **Playback**: play, pause or step through a failure, and zoom or drag the diagram.
 - **English and Hindi**, undo and redo, save and open. Work is also kept in the browser between visits.
+
+![Home page](docs/home.png)
 
 ![Worksheet with ratings](docs/worksheet.png)
 
@@ -54,6 +61,7 @@ The result is only a starting point. Fix it in **Edit diagram** and confirm it b
 | Read the photo | Gemini | `server.js` |
 | Turn the results into the live picture | Code only | `public/live.js` |
 | Check, confirm and rate | The engineer | `public/diagram.js`, `public/views.js` |
+| Add up the protection layers | The engineer's values, fixed sum | `public/engine.js`, `public/layers.js` |
 | Trace the failure, find gaps | Fixed rules | `public/engine.js` |
 | Word the result | Fixed phrases | `public/text.js` |
 
@@ -63,7 +71,7 @@ A **gap** is the first hazard on a path with no trip on it or before it. Indicat
 
 ## Limits
 
-- The rules cover direction only (more, less, none). There are no quantities or timings, and the tool does not estimate likelihood.
+- The failure rules cover direction only (more, less, none), with no quantities or timings. Operating limits only check set points. The tool does not estimate likelihood; every LOPA value is chosen by the engineer.
 - One failure at a time. Trips are assumed to work.
 - Reverse flow, leaks, corrosion, wrong composition, control loops and human error are not covered.
 - The sample plants are invented. The rules have not been validated against a real or published HAZOP.

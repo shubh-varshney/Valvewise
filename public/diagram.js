@@ -12,7 +12,7 @@
     const y = p.level > 0 ? -44 : p.level < 0 ? 40 : 12, d = BODY[!!jacket];
     let wave = 'M-140 0'; for (let x = -140; x < 140; x += 40) wave += 'q10 -5 20 0t20 0';
     const hot = p.temp > 0 ? ' hot' : p.temp < 0 ? ' cold' : '';
-    return [s('clipPath', { id: 'body' + i }, s('path', { d })), s('g', { 'clip-path': `url(#body${i})`, class: 'liquid' + hot }, s('g', { class: 'rise', style: slide(n.id, y) }, [s('path', { class: 'wave', d: wave + 'V160H-140Z' }),
+    return [s('clipPath', { id: 'body' + i }, s('path', { d })), s('g', { 'clip-path': `url(#body${i})`, class: 'liquid' + hot }, s('g', { class: 'rise', style: slide('v' + i + n.id, y) }, [s('path', { class: 'wave', d: wave + 'V160H-140Z' }),
       ...(p.temp > 0 ? [-32, -14, 6, 22, 36].map((x, j) => s('circle', { class: 'bubble', cx: x, cy: 40, r: 2.5 + j % 3, style: `animation-delay:${-j * 0.37}s` })) : [])])),
       p.pressure > 0 && s('path', { class: 'squeeze', d })];
   }
@@ -79,23 +79,23 @@
   }
 
   /* mode: undefined = working diagram, 'report' = still copy with gaps marked, 'thumb' = small preview of a sample */
-  function drawing(svg, mode, graph) {
-    const g = graph || st.g, by = new Map(g.nodes.map(n => [n.id, n])), live = !mode;
+  function drawing(svg, mode, graph, play) {
+    const g = graph || st.g, by = new Map(g.nodes.map(n => [n.id, n])), live = !mode, anim = live || mode === 'home', pre = live ? '' : 'h';   // 'home' = the animated demo
     svg.replaceChildren();
     if (!live) svg.setAttribute('viewBox', bounds(g).join(' '));
     if (live) {
       svg.append(s('defs', {}, s('pattern', { id: 'dots', width: 20, height: 20, patternUnits: 'userSpaceOnUse' }, s('circle', { cx: 10, cy: 10, r: 1, class: 'dot' }))), s('rect', { x: -2000, y: -2000, width: 5000, height: 5000, fill: 'url(#dots)' }));
       if (st.photo) svg.append(s('image', { href: st.photo, x: 0, y: 0, width: 1000, height: 640, preserveAspectRatio: 'none', opacity: st.ok ? 0.12 : 0.35 }));
     }
-    const run = live ? st.run : null, ev = run ? run.events.slice(0, st.shown) : [], lit = new Set(ev.map(e => e.node)), now = ev[ev.length - 1];
+    const run = live ? st.run : play ? play.run : null, ev = run ? run.events.slice(0, live ? st.shown : play.shown) : [], lit = new Set(ev.map(e => e.node)), now = ev[ev.length - 1];
     const pairs = new Map();   // pipe between two parts -> does the effect travel with the pipe?
     for (const e of ev) if (e.cause !== null) { const p = run.events[e.cause].node; if (p !== e.node) { pairs.set(p + '\n' + e.node, true); pairs.set(e.node + '\n' + p, false); } }
     const lines = g.edges.map(e => { const k = e.from + '\n' + e.to, on = e.role !== 'signal' && pairs.has(k); return { e, on, ahead: pairs.get(k), r: route(by.get(e.from), by.get(e.to), e.role) }; }).sort((a, b) => a.on - b.on);
-    const pl = live ? Live.plant(g, ev) : null, guard = new Map(ev.flatMap(e => e.safeguards.map(k => [k.id, k.type])));
-    if (live) svg.style.setProperty('--now', -(performance.now() % 100000) + 'ms');   // keeps motion smooth across redraws
+    const pl = anim ? Live.plant(g, ev) : null, guard = new Map(ev.flatMap(e => e.safeguards.map(k => [k.id, k.type])));
+    if (anim) svg.style.setProperty('--now', -(performance.now() % 100000) + 'ms');   // keeps motion smooth across redraws
     const dim = on => (run && !on ? ' dim' : '');
     for (const { e, on, r } of lines) svg.append(s('path', { class: `pipe ${e.role}${on ? ' lit' : ''}${dim(on)}`, d: r.d }));
-    if (live) for (const { e, on, r } of lines) { const f = pl.pipes[g.edges.indexOf(e)]; if (f !== null && f >= 0) svg.append(s('path', { class: `fluid ${e.role}${f > 0 ? ' fast' : ''}${on ? ' lit' : ''}${dim(on)}`, d: r.d })); }
+    if (anim) for (const { e, on, r } of lines) { const f = pl.pipes[g.edges.indexOf(e)]; if (f !== null && f >= 0) svg.append(s('path', { class: `fluid ${e.role}${f > 0 ? ' fast' : ''}${on ? ' lit' : ''}${dim(on)}`, d: r.d })); }
     if (now && now.cause !== null) for (const { e, on, ahead, r } of lines) { const p = run.events[now.cause].node; if (on && (e.from === p && e.to === now.node || e.to === p && e.from === now.node)) svg.append(s('path', { class: 'pulse' + (ahead ? '' : ' rev'), d: r.d, pathLength: 100 })); }
     for (const { e, on, r } of lines) if (e.role !== 'signal') svg.append(s('path', { class: 'arrow' + (on ? ' lit' : '') + dim(on), d: r.arrow }));
     const bad = new Set(live && !st.ok ? Engine.check(g).filter(i => i.code !== 'norelief').map(i => i.node) : []);
@@ -105,11 +105,11 @@
       const jacket = n.type === 'vessel' && g.edges.some(e => e.to === n.id && (e.role === 'cooling' || e.role === 'heating'));
       const cls = ['node', n.type, can && 'can', (lit.has(n.id) || gaps.has(n.id)) && 'lit', run && run.node === n.id && 'origin', run && !lit.has(n.id) && !guard.has(n.id) && !(pl && pl.nodes[n.id].vent) && 'dim', guard.has(n.id) && 'guard', guard.get(n.id) === 'trip' && 'acts', bad.has(n.id) && 'issue', n.off && 'off', live && st.sel === n.id && !run && 'sel'].filter(Boolean).join(' ');
       const act = live ? { tabindex: 0, role: 'button', 'data-id': n.id, 'data-k': 'n' + n.id, 'aria-label': `${n.id}, ${t().types[n.type]}${n.label ? ', ' + n.label : ''}${n.off ? ', ' + t().offList : ''}` } : {};
-      const k = s('g', { class: cls, transform: `translate(${n.x} ${n.y})`, ...act }, [s('rect', { class: 'halo', x: -w - 8, y: -hh - up, width: 2 * w + 16, height: 2 * hh + up + 8, rx: 8 }), ...shape(n, jacket, pl && pl.nodes[n.id], g.nodes.indexOf(n))]);
+      const k = s('g', { class: cls, transform: `translate(${n.x} ${n.y})`, ...act }, [s('rect', { class: 'halo', x: -w - 8, y: -hh - up, width: 2 * w + 16, height: 2 * hh + up + 8, rx: 8 }), ...shape(n, jacket, pl && pl.nodes[n.id], pre + g.nodes.indexOf(n))]);
       if (n.off) k.append(s('path', { class: 'cross', d: `M${-w} ${-hh}L${w} ${hh}M${w} ${-hh}L${-w} ${hh}` }));
       if (n.type !== 'vessel') {
         k.append(s('text', { class: 'tag under', y: hh + 23 }, n.id));
-        const name = n.off ? t().offList : n.label;
+        const name = n.off ? t().offList : [n.label, n.set !== undefined && mode !== 'thumb' && `${n.set} ${t().units[n.type === 'relief' ? 'pressure' : n.param]}`].filter(Boolean).join(', ');
         if (name) k.append(s('text', { class: 'name under', y: hh + 39 }, name));
       }
       if (live) {
@@ -125,12 +125,13 @@
     }
   }
   /* ---- gauges and alarm panel under the diagram ---- */
+  const opsText = (id, p) => { const o = (node(id).ops || {})[p]; return o && o[0] !== null && o[1] !== null ? h('small', {}, t().opsLine(o[0], o[1], t().units[p])) : null; };
   function dial(id, param, v) {
     const w = t(), arc = (a, b) => { const q = d => [60 - 44 * Math.cos(d * Math.PI / 180), 58 - 44 * Math.sin(d * Math.PI / 180)].map(x => x.toFixed(1)).join(' '); return `M${q(a)}A44 44 0 0 1 ${q(b)}`; };
     const to = v * 62, key = 'dial' + id + param, from = key in was ? was[key] : to; was[key] = to;
     return h('figure', { class: v ? 'dial off' + (v > 0 ? ' high' : ' low') : 'dial' }, [s('svg', { viewBox: '0 0 120 66', 'aria-hidden': 'true' }, [s('path', { class: 'z', d: arc(2, 54) }), s('path', { class: 'z mid', d: arc(60, 120) }), s('path', { class: 'z top', d: arc(126, 178) }),
       s('g', { class: 'needle', style: `--a:${from}deg;--b:${to}deg` }, s('path', { d: 'M57 58L60 22L63 58Z' })), s('circle', { cx: 60, cy: 58, r: 5 })]),
-      h('figcaption', {}, [w.params[param], ' ', h('b', {}, v > 0 ? w.high : v < 0 ? w.low : w.normal)])]);
+      h('figcaption', {}, [w.params[param], ' ', h('b', {}, v > 0 ? w.high : v < 0 ? w.low : w.normal)]), opsText(id, param)].filter(Boolean));
   }
   function desk() {
     const w = t(), ev = st.run ? st.run.events.slice(0, st.shown) : [], pl = Live.plant(st.g, ev), isV = id => { const n = node(id); return n && n.type === 'vessel'; };
@@ -206,12 +207,13 @@
     return h('div', { class: got ? 'on' : undefined }, [h('span', {}, t().types[k]), h('b', {}, got || '–')]);
   }));
   const gapButton = r => h('button', { class: 'row', 'data-k': 'g' + Engine.key(r), onclick: () => start(r.node, r.mode) }, h('span', {}, [h('b', {}, t().at(r.event.node, devText(r.event))), h('small', {}, causeText(r))]));
+  const nextStep = () => h('button', { class: 'main', 'data-k': 'nextdiagram', onclick: () => App.go('sheet') }, t().nextStep(t().pages.sheet[0]));
   function overview() {
     const w = t(), list = App.hazards().filter(r => r.event.gap);
     const hz = App.hazards(), safe = hz.filter(r => r.event.trip).length, part = hz.length ? safe / hz.length * 100 : 0;
     const ring = hz.length > 0 && h('div', { class: 'shield' + (part === 100 ? ' full' : '') }, [s('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' }, [s('circle', { cx: 50, cy: 50, r: 42 }), part > 0 && s('circle', { class: 'got', cx: 50, cy: 50, r: 42, pathLength: 100, 'stroke-dasharray': `${part} 100` }), s('text', { x: 50, y: 60 }, `${safe}/${hz.length}`)]), h('p', {}, w.shielded(safe, hz.length))]);
-    if (!list.length) return [ring, h('p', { class: 'ok' }, w.noGaps), h('p', { class: 'hint' }, w.orPick)].filter(Boolean);
-    return [ring, h('h3', {}, [w.gapList + ' ', h('span', { class: 'count warn' }, String(list.length))]), h('p', { class: 'hint' }, w.goal), h('div', { class: 'list' }, list.map(gapButton))];
+    if (!list.length) return [ring, h('p', { class: 'ok' }, w.noGaps), h('p', { class: 'hint' }, w.orPick), nextStep()].filter(Boolean);
+    return [ring, h('h3', {}, [w.gapList + ' ', h('span', { class: 'count warn' }, String(list.length))]), h('p', { class: 'hint' }, w.goal), h('div', { class: 'list' }, list.map(gapButton)), nextStep()].filter(Boolean);
   }
   function player() {
     const w = t(), n = st.run.events.length, end = st.shown >= n, held = !st.playing && st.shown >= Live.end(st.run.events);
@@ -286,8 +288,14 @@
       field(w.label, h('input', { value: n.label, maxlength: 40, onchange: e => { n.label = e.target.value; changed(); } })),
       field(w.type, select(w.types, n.type, v => { n.type = v; delete n.confidence; st.g = Engine.normalise(st.g); changed(); })));
     if (n.type === 'vessel') out.push(field(w.exo, h('input', { type: 'checkbox', checked: n.exothermic, onchange: e => { n.exothermic = e.target.checked; changed(); } })));
+    const number = (val, fn, label) => h('input', { type: 'number', step: 'any', value: val === undefined || val === null ? '' : val, 'aria-label': label, onchange: e => { fn(e.target.value === '' ? null : +e.target.value); st.g = Engine.normalise(st.g); changed(); } });
+    if (n.type === 'vessel') {
+      const cell = (p, i) => number(((n.ops || {})[p] || [])[i], v => { n.ops = n.ops || {}; n.ops[p] = n.ops[p] || [null, null]; n.ops[p][i] = v; }, `${w.params[p]}, ${i ? w.opsMax : w.opsNormal}`);
+      out.push(h('div', { class: 'ops' }, [h('h4', {}, w.opsTitle), h('span', {}, w.opsNormal), h('span', {}, w.opsMax), ...['temp', 'pressure', 'level'].flatMap(p => [h('span', {}, `${w.params[p]}, ${w.units[p]}`), cell(p, 0), cell(p, 1)])]), h('p', { class: 'hint' }, w.opsHint));
+    }
+    if (['relief', 'trip', 'alarm'].includes(n.type)) out.push(field(`${w.setpoint}, ${w.units[n.type === 'relief' ? 'pressure' : n.param]}`, number(n.set, v => { if (v === null) delete n.set; else n.set = v; }, w.setpoint)));
     if (Engine.INSTRUMENTS.includes(n.type)) {
-      out.push(field(w.measures, select(w.params, n.param, v => { n.param = v; changed(); })));
+      out.push(field(w.measures, select(w.params, n.param, v => { n.param = v; delete n.set; changed(); })));
       if (n.type !== 'indicator') out.push(field(w.limit, select(w.limits, n.limit, v => { n.limit = v; changed(); })));
     }
     out.push(h('h4', {}, w.links), h('ul', { class: 'links' }, st.g.edges.filter(e => e.from === n.id || e.to === n.id).map(e => h('li', {}, [h('span', {}, `${e.from} → ${e.to} (${w.roles[e.role]})`),

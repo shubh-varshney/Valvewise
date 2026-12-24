@@ -6,7 +6,7 @@
   const table = (heads, body, cls) => h('div', { class: 'scroll' }, h('table', { class: cls }, [h('thead', {}, h('tr', {}, heads.map(x => h('th', { scope: 'col' }, x)))), h('tbody', {}, body)]));
   const spread = r => r.path.map(e => say(st.lang, e)).join(' → ');
   const riskChip = k => h('span', { class: 'chip r-' + (k || 'none') }, k ? t().risks[k] : t().unrated);
-  const go = view => { st.view = view; App.draw(); scrollTo(0, 0); };
+  const go = view => App.go(view);
   const first = () => [h('div', { class: 'blank' }, [h('p', {}, t().first), h('button', { class: 'main', onclick: () => go('diagram') }, t().goDiagram)])];
 
   /* ---- risk picker: one click sets severity and likelihood ---- */
@@ -34,15 +34,17 @@
 
   /* ---- worksheet ---- */
   const TESTS = { all: r => r.event.hazard, gap: r => r.event.gap, unrated: r => r.event.hazard && !rating(r).risk, top: r => ['high', 'very'].includes(rating(r).risk), none: r => !r.event.hazard };
-  function addAction(r) {
+  function addAction(r, words) {
     if (actionFor(r)) return go('actions');
-    st.actions.push({ key: Engine.key(r), text: t().actText(r.event.node, t().params[Engine.deviation(r.event).param]), owner: '', due: '', status: 'open' });
+    st.actions.push({ key: Engine.key(r), text: words || t().actText(r.event.node, t().params[Engine.deviation(r.event).param]), owner: '', due: '', status: 'open' });
     App.save(); App.draw(); toast(t().added, t().view, () => go('actions'));
   }
   const steps = r => h('ol', { class: 'steps' }, r.path.slice(1).map(e => h('li', {}, say(st.lang, e))));
   const shields = ev => (ev.safeguards.length ? ev.safeguards.map(k => h('span', { class: 'chip g-' + k.type }, `${k.id} ${t().types[k.type]}`)) : [h('span', { class: 'hint' }, t().nothing)]);
+  const mode = () => h('div', { class: 'seg', role: 'group' }, [[false, t().list], [true, t().vMatrix]].map(([v, x]) => h('button', { 'data-k': 'g' + v, 'aria-pressed': String(st.grid === v), onclick: () => { st.grid = v; App.draw(); } }, x)));
   function sheet() {
     if (!st.ok) return first();
+    if (st.grid) return [h('div', { class: 'bar' }, mode()), ...matrix()];
     const w = t(), all = rows(), list = all.filter(TESTS[st.filter]), n = totals(), none = st.filter === 'none', groups = new Map();
     for (const r of list) { const k = r.node + '|' + r.mode; groups.set(k, (groups.get(k) || []).concat(r)); }
     const body = [];
@@ -54,7 +56,7 @@
         h('td', {}, h('button', { class: 'rate r-' + (rating(r).risk || 'none'), 'data-k': 'r' + Engine.key(r), 'aria-label': `${w.setRisk}: ${w.at(r.event.node, devText(r.event))}, ${causeText(r)}`, onclick: e => openPicker(r, e.currentTarget) }, rating(r).risk ? [h('b', {}, w.risks[rating(r).risk]), h('small', {}, `${w.sev[rating(r).s]}, ${w.lik[rating(r).l]}`)] : w.setRisk)),
         h('td', {}, h('button', { class: 'small', 'data-k': 'a' + Engine.key(r), onclick: () => addAction(r) }, actionFor(r) ? w.hasAct : w.addAct))]));
     }
-    return [h('div', { class: 'bar tools' }, [h('div', { class: 'seg', role: 'group' }, Object.keys(TESTS).map(k => h('button', { 'data-k': 'f' + k, 'aria-pressed': String(st.filter === k), onclick: () => { st.filter = k; App.draw(); } }, [w.filters[k] + ' ', h('span', { class: 'num' }, String(all.filter(TESTS[k]).length))]))),
+    return [h('div', { class: 'bar tools' }, [mode(), h('div', { class: 'seg', role: 'group' }, Object.keys(TESTS).map(k => h('button', { 'data-k': 'f' + k, 'aria-pressed': String(st.filter === k), onclick: () => { st.filter = k; App.draw(); } }, [w.filters[k] + ' ', h('span', { class: 'num' }, String(all.filter(TESTS[k]).length))]))),
       h('span', { class: 'gapfill' }), h('label', { class: 'prog' }, [h('span', {}, w.ratedOf(n.rated, n.haz)), h('progress', { max: n.haz || 1, value: n.rated })]), h('button', { onclick: csv }, w.csv)]),
       list.length ? table([w.cDev, w.cPath, w.cSafe, w.cRisk, w.cAct], body, 'sheet') : h('p', { class: 'blank' }, w.emptyRows), h('p', { class: 'hint' }, w.rateHint)];
   }
@@ -83,7 +85,7 @@
     if (!st.ok) return first();
     const w = t(), n = totals(), list = st.cell ? inCell(...st.cell) : [], left = n.haz - n.rated;
     return [h('div', { class: 'two' }, [h('div', {}, [h('div', { class: 'scroll' }, grid()), h('p', { class: 'hint' }, w.matrixNote)]), h('div', { class: 'card' }, [
-      left > 0 && h('div', { class: 'gap' }, [h('p', {}, w.leftToRate(left)), h('button', { class: 'main', onclick: () => { st.filter = 'unrated'; go('sheet'); } }, w.setRisk)]),
+      left > 0 && h('div', { class: 'gap' }, [h('p', {}, w.leftToRate(left)), h('button', { class: 'main', onclick: () => { st.filter = 'unrated'; st.grid = false; App.draw(); } }, w.setRisk)]),
       h('h3', {}, w.atCell), list.length ? h('div', { class: 'list' }, list.map(r => h('button', { class: 'row', onclick: () => App.diagram.start(r.node, r.mode) }, h('span', {}, [h('b', {}, w.at(r.event.node, devText(r.event))), h('small', {}, causeText(r))])))) : h('p', { class: 'hint' }, w.pickCell)])])];
   }
 
@@ -108,6 +110,10 @@
     return h('tr', {}, [h('td', { class: 'eq' }, r.event.node), h('td', {}, [devText(r.event), r.event.gap && h('span', { class: 'chip warn' }, t().sGap)]), h('td', {}, causeText(r)), h('td', { class: 'long' }, spread(r)), h('td', {}, guards(r.event)),
       h('td', {}, String(z.s || '–')), h('td', {}, String(z.l || '–')), h('td', {}, riskChip(z.risk))]);
   }
+  function limits() {
+    const w = t(), list = st.g.nodes.filter(n => n.ops), show = v => (v === null ? '–' : v), cell = (n, p) => (n.ops[p] ? `${show(n.ops[p][0])} / ${show(n.ops[p][1])} ${w.units[p]}` : '–');
+    return list.length ? [h('h3', {}, `${w.opsTitle} (${w.opsNormal} / ${w.opsMax})`), table([w.cEquip, w.params.temp, w.params.pressure, w.params.level], list.map(n => h('tr', {}, [n.id, cell(n, 'temp'), cell(n, 'pressure'), cell(n, 'level')].map(x => h('td', {}, x)))))] : [];
+  }
   function report() {
     if (!st.ok) return first();
     const w = t(), n = totals(), svg = s('svg', { role: 'img', 'aria-label': st.meta.title }), off = st.g.nodes.filter(x => x.off).map(x => x.id);
@@ -115,13 +121,14 @@
     const kpis = h('dl', { class: 'kpis' }, [[w.kFail, n.fail], [w.kHaz, n.haz], [w.kGap, n.gap, n.gap > 0], [w.kRated, `${n.rated} / ${n.haz}`], [w.kOpen, n.open]].map(([a, b, warn]) => h('div', { class: warn ? 'warn' : undefined }, [h('dt', {}, a), h('dd', {}, String(b))])));
     return [h('article', { class: 'paper' }, [h('div', { class: 'bar' }, [h('h2', {}, w.report), h('span', { class: 'gapfill' }), h('button', { class: 'main noprint', onclick: () => print() }, w.print)]), h('p', {}, w.draft),
       h('dl', { class: 'facts' }, [[w.title, st.meta.title], [w.by, st.meta.by || '–'], [w.rev, st.meta.rev], [w.date, st.meta.date]].map(([a, b]) => h('div', {}, [h('dt', {}, a), h('dd', {}, b)]))),
-      kpis, off.length > 0 && h('p', { class: 'gap' }, `${w.offList}: ${off.join(', ')}`), h('h3', {}, w.vDiagram), h('div', { class: 'board' }, svg),
-      h('h3', {}, w.vMatrix), h('div', { class: 'scroll' }, grid(true)), h('p', { class: 'hint' }, w.matrixNote),
+      kpis, h('h3', {}, w.teamTitle), App.team(), off.length > 0 && h('p', { class: 'gap' }, `${w.offList}: ${off.join(', ')}`), h('h3', {}, w.vDiagram), h('div', { class: 'board' }, svg),
+      ...limits(), h('h3', {}, w.vMatrix), h('div', { class: 'scroll' }, grid(true)), h('p', { class: 'hint' }, w.matrixNote),
       h('h3', {}, w.study), table([w.cEquip, w.cDev, w.cCause, w.cPath, w.cSafe, w.cS, w.cL, w.cRisk], hazards().map(reportRow)),
+      h('h3', {}, w.pages.layers[0]), App.lopaReport(),
       h('h3', {}, w.vActions), st.actions.length ? table([w.aText, w.source, w.owner, w.due, w.aStatus], st.actions.map(a => h('tr', {}, [a.text, origin(a), a.owner || '–', a.due || '–', w.statuses[a.status]].map(x => h('td', {}, x))))) : h('p', {}, w.nothing),
       h('h3', {}, w.limits2), h('p', {}, w.limitsText),
       h('div', { class: 'signs' }, [w.reviewed, w.sign, w.date].map(x => h('div', {}, x)))])];
   }
 
-  App.views = { sheet, matrix, actions, report };
+  App.views = { sheet, actions, report }; Object.assign(App, { addAction, table, first });
 })();

@@ -2,12 +2,13 @@
 (function () {
   'use strict';
   const { st, t, $, h, s, msg, toast, load } = App;
-  const VIEWS = { diagram: 'vDiagram', sheet: 'study', matrix: 'vMatrix', actions: 'vActions', report: 'vReport' };
+  const VIEWS = { home: 'vHome', diagram: 'vDiagram', sheet: 'study', layers: 'vLayers', actions: 'vActions', report: 'vReport' };
 
   App.download = (name, type, body) => {
     const a = h('a', { href: URL.createObjectURL(new Blob([body], { type })), download: name });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
+  App.go = show;
   function show(view) {
     App.diagram.stop();
     if (st.run) st.shown = st.run.events.length;
@@ -28,11 +29,13 @@
     document.querySelectorAll('[data-meta]').forEach(e => { if (e !== document.activeElement) e.value = st.meta[e.dataset.meta]; });
     const dia = st.view === 'diagram';
     document.body.classList.toggle('control', dia); $('#diagram').hidden = !dia; $('#page').hidden = dia;
-    if (dia) App.diagram.draw(); else $('#page').replaceChildren(...App.views[st.view]());
+    if (dia) App.diagram.draw(); else $('#page').replaceChildren(...(st.view === 'home' ? [] : [App.head(st.view)]), ...App.views[st.view]());
+    $('#page').className = 'page-' + st.view; if (st.view !== 'home') App.stopDemo();
   });
 
   /* ---- new study window ---- */
-  const dirty = () => st.actions.length > 0 || Object.keys(st.ratings).length > 0 || st.undo.length > 0;
+  const dirty = App.dirty = () => st.actions.length > 0 || st.team.length > 0 || Object.keys(st.ratings).length > 0 || Object.keys(st.lopa).length > 0 || !st.sample || JSON.stringify(st.g) !== JSON.stringify(Engine.normalise(Samples[st.sample]));
+  App.openStart = openStart;
   function openStart() {
     const w = t(), box = $('#start');
     App.diagram.stop();
@@ -67,7 +70,7 @@
     } catch (e) { msg(`${t().readFail} ${e.message || ''}`); } finally { $('#new').disabled = false; }
   }
 
-  $('#new').onclick = openStart; $('#save').onclick = saveFile;
+  $('#logo').onclick = () => show('home'); $('#new').onclick = openStart; $('#save').onclick = saveFile;
   $('#start').addEventListener('click', e => { if (e.target === $('#start')) $('#start').close(); });
   $('#img').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) readPhoto(f); };
   $('#json').onchange = async e => {
@@ -91,4 +94,5 @@
   const old = App.stored();
   if (old && Engine.normalise(old.diagram).nodes.length) load(old, old.confirmed === true, { sample: Samples[old.sample] ? old.sample : '' });
   else load(Samples.reactor, true, { sample: 'reactor' });
+  show('home');
 })();
