@@ -5,7 +5,7 @@
   const st = {
     g: null, ok: false, meta: {}, ratings: {}, actions: [], sample: 'reactor', photo: null,   // the study
     lang: 'en', view: 'diagram', tab: 'fail', sel: null, run: null, shown: 0, timer: 0, link: null, linkRole: 'process', filter: 'all', cell: null,   // the screen
-    undo: [], redo: [], last: '', playing: false, box: null   // box = visible part of the board
+    undo: [], redo: [], last: '', playing: false, again: null, box: null   // box = visible part of the board
   };
   const t = () => Words.T[st.lang], node = id => st.g.nodes.find(n => n.id === id), $ = s => document.querySelector(s);
 
@@ -59,7 +59,7 @@
   function load(raw, confirmed, opts) {
     clearTimeout(st.timer);
     const o = opts || {};
-    Object.assign(st, unpack(raw), { ok: confirmed, sel: null, run: null, shown: 0, link: null, cell: null, undo: [], redo: [], view: 'diagram', filter: 'all', tab: confirmed ? 'fail' : 'edit', photo: o.photo || null, sample: o.sample || '', playing: false });
+    Object.assign(st, unpack(raw), { ok: confirmed, sel: null, run: null, shown: 0, link: null, cell: null, again: null, undo: [], redo: [], view: 'diagram', filter: 'all', tab: confirmed ? 'fail' : 'edit', photo: o.photo || null, sample: o.sample || '', playing: false });
     App.diagram.fit();
     st.last = JSON.stringify(st.g); msg(''); save(); App.draw();
   }
@@ -71,7 +71,7 @@
   function back(from, to) {
     if (!from.length) return;
     to.push(st.last); st.last = from.pop(); st.g = JSON.parse(st.last); if (st.sel && !node(st.sel)) st.sel = null;
-    st.link = null; st.ok = false; st.run = null; st.shown = 0; st.playing = false; st.view = 'diagram'; st.tab = 'edit'; clearTimeout(st.timer); save(); App.draw();
+    st.link = null; st.again = null; st.ok = false; st.run = null; st.shown = 0; st.playing = false; st.view = 'diagram'; st.tab = 'edit'; clearTimeout(st.timer); save(); App.draw();
   }
 
   /* ---- results ---- */

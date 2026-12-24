@@ -27,7 +27,7 @@
     $('#undo').disabled = !st.undo.length; $('#redo').disabled = !st.redo.length;
     document.querySelectorAll('[data-meta]').forEach(e => { if (e !== document.activeElement) e.value = st.meta[e.dataset.meta]; });
     const dia = st.view === 'diagram';
-    $('#diagram').hidden = !dia; $('#page').hidden = dia;
+    document.body.classList.toggle('control', dia); $('#diagram').hidden = !dia; $('#page').hidden = dia;
     if (dia) App.diagram.draw(); else $('#page').replaceChildren(...App.views[st.view]());
   });
 

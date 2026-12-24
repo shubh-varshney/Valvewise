@@ -22,7 +22,7 @@ You can also open `public/index.html` directly. Everything works that way except
 
 1. On the **Cooled reactor** sample, click **V-101**, then **If V-101 fails shut**. The effect moves through the reactor to the relief valve, and a gap is reported: the only temperature safeguard is an indicator.
 2. Click the reactor, **R-101**, to work backwards: every single failure that causes trouble there.
-3. Open **Edit diagram**. Add a **Trip**, choose **Connect from this part**, and click the reactor. Confirm the diagram and run the failure again. The gap is closed.
+3. Choose **Add a trip here**, then **Confirm and run again**. Playback now stops at the trip. Press **Next** to see what happens if the trip does not work.
 4. Click the trip and take it out of service. The gap returns.
 5. Open **Worksheet**, click **Rate** to place each hazard on the risk grid, and add actions, then **Risk matrix** and **Report**.
 
@@ -34,6 +34,8 @@ You can also open `public/index.html` directly. Everything works that way except
 - **Action tracker** with owner, due date and status.
 - **Report** with title block, diagram, matrix, worksheet, actions and signature lines. Print it or save it as PDF.
 - **Protection view**: indicator, alarm, trip and relief valve shown separately, because they do not protect equally.
+- **Live plant view**: pipes flow, tanks fill, heat up and build pressure, gauges move and an alarm panel lights up. It shows direction only (low, normal, high) and only what the rules found.
+- **Close a gap in one click**: add a trip where the gap is, confirm the diagram, and the failure runs again and stops at the trip.
 - **Playback**: play, pause or step through a failure, and zoom or drag the diagram.
 - **English and Hindi**, undo and redo, save and open. Work is also kept in the browser between visits.
 
@@ -50,6 +52,7 @@ The result is only a starting point. Fix it in **Edit diagram** and confirm it b
 | Step | Done by | File |
 | --- | --- | --- |
 | Read the photo | Gemini | `server.js` |
+| Turn the results into the live picture | Code only | `public/live.js` |
 | Check, confirm and rate | The engineer | `public/diagram.js`, `public/views.js` |
 | Trace the failure, find gaps | Fixed rules | `public/engine.js` |
 | Word the result | Fixed phrases | `public/text.js` |
