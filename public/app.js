@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { st, t, $, h, s, msg, toast, load } = App;
-  const VIEWS = { home: 'vHome', diagram: 'vDiagram', sheet: 'study', layers: 'vLayers', actions: 'vActions', report: 'vReport' };
+  const VIEWS = { home: 'vHome', build: 'vBuild', diagram: 'vDiagram', sheet: 'study', layers: 'vLayers', actions: 'vActions', report: 'vReport' };
 
   App.download = (name, type, body) => {
     const a = h('a', { href: URL.createObjectURL(new Blob([body], { type })), download: name });
@@ -29,8 +29,8 @@
     document.querySelectorAll('[data-meta]').forEach(e => { if (e !== document.activeElement) e.value = st.meta[e.dataset.meta]; });
     const dia = st.view === 'diagram';
     document.body.classList.toggle('control', dia); $('#diagram').hidden = !dia; $('#page').hidden = dia;
-    if (dia) App.diagram.draw(); else $('#page').replaceChildren(...(st.view === 'home' ? [] : [App.head(st.view)]), ...App.views[st.view]());
-    $('#page').className = 'page-' + st.view; if (st.view !== 'home') App.stopDemo();
+    if (dia) App.diagram.draw(); else $('#page').replaceChildren(...(st.view === 'home' || st.view === 'build' ? [] : [App.head(st.view)]), ...App.views[st.view]());
+    $('#page').className = 'page-' + st.view; if (st.view !== 'home') App.stopDemo(); if (st.view !== 'build') App.build.leave();
   });
 
   /* ---- new study window ---- */
@@ -47,12 +47,12 @@
     box.replaceChildren(h('div', { class: 'bar' }, [h('h2', { id: 'startTitle' }, w.startTitle), h('span', { class: 'gapfill' }), h('button', { onclick: () => box.close() }, w.close)]),
       ...(dirty() ? [h('div', { class: 'gap bar' }, [h('p', {}, w.replaceNote(st.meta.title)), h('span', { class: 'gapfill' }), h('button', { onclick: saveFile }, w.save)])] : []),
       h('h3', {}, w.startSample), h('div', { class: 'cards' }, cards), h('h3', {}, w.startOwn),
-      h('div', { class: 'cards own' }, [['#img', w.upload, w.photoNote], ['#json', w.open, w.openNote]].map(([id, a, b]) => h('button', { class: 'pickcard', onclick: () => $(id).click() }, [h('b', {}, a), h('small', {}, b)]))));
+      h('div', { class: 'cards own' }, [['build', w.vBuild, w.buildNote], ['#img', w.upload, w.photoNote], ['#json', w.open, w.openNote]].map(([id, a, b]) => h('button', { class: 'pickcard', onclick: () => { if (id === 'build') { box.close(); show('build'); } else $(id).click(); } }, [h('b', {}, a), h('small', {}, b)]))));
     box.showModal();
   }
   function saveFile() {
     const name = st.meta.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'study';
-    App.download(`valvewise-${name}.json`, 'application/json', JSON.stringify(App.pack(), null, 2)); toast(t().saved);
+    App.download(`valvewise-${name}.json`, 'application/json', JSON.stringify({ ...App.pack(), plant: App.build.data() }, null, 2)); toast(t().saved);
   }
 
   async function readPhoto(file) {
@@ -77,7 +77,7 @@
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     $('#start').close();
     /* A file may come from someone else, so it opens unconfirmed. */
-    try { const p = JSON.parse(await f.text()); if (!Engine.normalise(p.diagram || p).nodes.length) throw 0; load(p, false); } catch { msg(t().badFile); }
+    try { const p = JSON.parse(await f.text()); if (!Engine.normalise(p.diagram || p).nodes.length) throw 0; App.build.restore(p.plant); load(p, false); } catch { msg(t().badFile); }
   };
   $('#undo').onclick = App.undo; $('#redo').onclick = App.redo;
   $('#zin').onclick = () => App.diagram.zoom(0.8); $('#zout').onclick = () => App.diagram.zoom(1.25); $('#zfit').onclick = () => { App.diagram.fit(); App.draw(); };
@@ -88,6 +88,7 @@
     if (e.key === 'Escape' && st.link) { st.link = null; App.draw(); }
     if (!(e.ctrlKey || e.metaKey) || $('#start').open || /INPUT|SELECT/.test(document.activeElement.tagName)) return;
     const k = e.key.toLowerCase();
+    if (st.view === 'build') { if (k === 'z' && !e.shiftKey) { e.preventDefault(); App.build.undo(); } return; }
     if (k === 'z' || k === 'y') { e.preventDefault(); if (k === 'y' || e.shiftKey) App.redo(); else App.undo(); }
   });
 

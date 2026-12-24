@@ -37,7 +37,7 @@
     const pause = h('button', { class: 'small', onclick: () => { paused = !paused; pause.textContent = paused ? w.play : w.pause; if (paused) stopDemo(); else tick(); } }, paused ? w.play : w.pause);
     paint(svg, cap); if (!paused) tick();
     const demo = () => { if (dirty) App.openStart(); else App.load(Samples.reactor, true, { sample: 'reactor' }); };
-    const starts = () => [h('button', { class: dirty ? 'ghost' : 'white', onclick: demo }, w.tryDemo), h('button', { class: 'ghost', onclick: App.openStart }, w.startOwn)];
+    const starts = () => [h('button', { class: dirty ? 'ghost' : 'white', onclick: demo }, w.tryDemo), h('button', { class: 'ghost', onclick: () => App.go('build') }, w.buildPlant), h('button', { class: 'ghost', onclick: App.openStart }, w.startOwn)];
     return [
       h('section', { class: 'hero dark' }, [App.stories.photo('plant', true),
         h('div', { class: 'pitch' }, [h('h2', {}, w.heroTitle), h('p', {}, w.heroText), h('div', { class: 'bar' }, [

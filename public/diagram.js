@@ -315,5 +315,5 @@
   }
   function panel() { $('#gate').replaceChildren(...gate()); App.keep(() => $('#panel').replaceChildren(...(st.tab === 'fail' ? failPanel() : editPanel()))); }
 
-  App.diagram = { draw() { drawSvg(); panel(); }, drawing, start, stop, fit, zoom };
+  App.diagram = { shape, route, half, draw() { drawSvg(); panel(); }, drawing, start, stop, fit, zoom };
 })();

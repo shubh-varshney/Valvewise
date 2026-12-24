@@ -29,6 +29,8 @@ You can also open `public/index.html` directly. Everything works that way except
 ## Features
 
 - **Home page** with a live demo and the five steps of a study. Each step shows its status, and every page has a **Next** button.
+- **Build a plant**: drag supplies, valves, pumps, tanks, reactors and safeguards onto a board, join them and press **Run**. Temperature, pressure, level and flow are simulated, and you can break any part while it runs.
+- **Plant review**: runs the plant normally, breaks every part once, lists what goes wrong and when, and suggests changes. Each change is simulated before it is offered. **Send to HAZOP study** turns the plant into a study.
 - **Real accidents** on the home page, each with an official or press source, plus a short guide to HAZOP and common questions. Photo credits are in `public/photos/CREDITS.md`.
 - **Operating limits and set points**: enter normal values and limits for each vessel. Valvewise warns if a relief valve, alarm or trip is set outside them.
 - **Layers**: a simple layer of protection analysis (LOPA). You choose how often the cause happens, how reliable each layer is and the target. It shows the missing protection and the matching SIL band. Example values are for practice only.
@@ -47,6 +49,8 @@ You can also open `public/index.html` directly. Everything works that way except
 
 ![Home page](docs/home.png)
 
+![Plant builder with a cooling failure](docs/build.png)
+
 ![Worksheet with ratings](docs/worksheet.png)
 
 ## Reading a diagram photo
@@ -63,6 +67,7 @@ The result is only a starting point. Fix it in **Edit diagram** and confirm it b
 | Turn the results into the live picture | Code only | `public/live.js` |
 | Check, confirm and rate | The engineer | `public/diagram.js`, `public/views.js` |
 | Add up the protection layers | The engineer's values, fixed sum | `public/engine.js`, `public/layers.js` |
+| Simulate and review a built plant | Fixed equations | `public/sim.js`, `public/build.js` |
 | Trace the failure, find gaps | Fixed rules | `public/engine.js` |
 | Word the result | Fixed phrases | `public/text.js` |
 
@@ -72,6 +77,7 @@ A **gap** is the first hazard on a path with no trip on it or before it. Indicat
 
 ## Limits
 
+- The plant builder is a teaching model: mixed vessels, water-like liquid, one first-order heat-releasing reaction, nitrogen-blanketed vessels, and simple flow limits instead of real pipe hydraulics. It breaks one part at a time and has not been checked against plant data or a commercial simulator. Do not use it for design.
 - The failure rules cover direction only (more, less, none), with no quantities or timings. Operating limits only check set points. The tool does not estimate likelihood; every LOPA value is chosen by the engineer.
 - One failure at a time. Trips are assumed to work.
 - Reverse flow, leaks, corrosion, wrong composition, control loops and human error are not covered.
