@@ -5,7 +5,7 @@ const PORT = Number(process.env.PORT) || 8000;
 const KEY = process.env.GEMINI_API_KEY, MODEL = process.env.GEMINI_MODEL || 'gemini-helium';
 const API = process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const PUB = path.join(__dirname, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg' };
 
 const PROMPT = `Read this piping and instrumentation diagram (P&ID) and list its parts and connections.
 Only report what is drawn. Do not add parts that you think should exist.

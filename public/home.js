@@ -37,21 +37,19 @@
     const pause = h('button', { class: 'small', onclick: () => { paused = !paused; pause.textContent = paused ? w.play : w.pause; if (paused) stopDemo(); else tick(); } }, paused ? w.play : w.pause);
     paint(svg, cap); if (!paused) tick();
     const demo = () => { if (dirty) App.openStart(); else App.load(Samples.reactor, true, { sample: 'reactor' }); };
-    const link = (href, name) => h('a', { href, target: '_blank', rel: 'noopener' }, name);
+    const starts = () => [h('button', { class: dirty ? 'ghost' : 'white', onclick: demo }, w.tryDemo), h('button', { class: 'ghost', onclick: App.openStart }, w.startOwn)];
     return [
-      h('section', { class: 'hero' }, [
+      h('section', { class: 'hero dark' }, [App.stories.photo('plant', true),
         h('div', { class: 'pitch' }, [h('h2', {}, w.heroTitle), h('p', {}, w.heroText), h('div', { class: 'bar' }, [
           dirty && h('button', { class: 'white', onclick: () => App.go('diagram') }, w.resume(st.meta.title)),
-          h('button', { class: dirty ? 'ghost' : 'white', onclick: demo }, w.tryDemo), h('button', { class: 'ghost', onclick: App.openStart }, w.startOwn)])]),
-        h('div', { class: 'stage live' }, [svg, h('div', { class: 'capbar' }, [cap, pause])])]),
+          ...starts()])]),
+        h('div', { class: 'stage live' }, [svg, h('div', { class: 'capbar' }, [cap, pause])]), App.stories.credit('plant')]),
       h('section', { class: 'band' }, [h('h2', {}, w.stepsTitle), h('ol', { class: 'route' }, STEPS.map((k, i) => {
         const [text, ok] = status(k);
         return h('li', {}, h('button', { 'data-k': 'step' + k, onclick: () => App.go(k) }, [h('span', { class: 'no' + (ok ? ' tick' : '') }, ok ? '✓' : String(i + 1)),
           h('span', { class: 'what' }, [h('b', {}, w.pages[k][0]), h('small', {}, w.pages[k][1])]), h('span', { class: 'state' }, text)]));
       }))]),
-      h('section', { class: 'band why' }, [h('div', { class: 'toll' }, [h('b', {}, '12'), h('span', {}, w.toll)]), h('div', {}, [h('h2', {}, w.whyTitle), h('p', {}, w.whyText), h('p', { class: 'hint' }, [w.whySource + ' ',
-        link('https://www.downtoearth.org.in/pollution/vizag-gas-leak-curtain-calls-on-the-accountability-of-lg-polymers-72222', 'Down To Earth'), ', ',
-        link('https://www.thenewsminute.com/amp/story/andhra-pradesh/vizag-gas-leak-govt-appointed-panel-finds-lg-polymers-guilty-negligence-128094', 'The News Minute')])])]),
+      ...App.stories.sections(...starts()),
       h('p', { class: 'hint foot' }, w.homeLimits)];
   }
   /* Title, purpose and Next button at the top of a page. */

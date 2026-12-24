@@ -29,6 +29,7 @@ You can also open `public/index.html` directly. Everything works that way except
 ## Features
 
 - **Home page** with a live demo and the five steps of a study. Each step shows its status, and every page has a **Next** button.
+- **Real accidents** on the home page, each with an official or press source, plus a short guide to HAZOP and common questions. Photo credits are in `public/photos/CREDITS.md`.
 - **Operating limits and set points**: enter normal values and limits for each vessel. Valvewise warns if a relief valve, alarm or trip is set outside them.
 - **Layers**: a simple layer of protection analysis (LOPA). You choose how often the cause happens, how reliable each layer is and the target. It shows the missing protection and the matching SIL band. Example values are for practice only.
 - **Study team** recorded in the report.
