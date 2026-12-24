@@ -26,6 +26,7 @@
         o.param = PARAMS.includes(n.param) ? n.param : 'temp';
         o.limit = n.limit === 'low' ? 'low' : 'high';
       }
+      if (n.off === true && (n.type === 'relief' || INSTRUMENTS.includes(n.type))) o.off = true;   // out of service
       if (Number.isFinite(n.confidence)) o.confidence = Math.min(1, Math.max(0, n.confidence));
       g.nodes.push(o);
     }
@@ -113,7 +114,7 @@
       }
 
       if (ev.param === 'pressure' && ev.dir === 'high' && n.type === 'vessel')
-        for (const e of out(n.id, 'relief')) add(e.to, 'lift', 'high', 'lift', i, 'none');
+        for (const e of out(n.id, 'relief')) if (!by.get(e.to).off) add(e.to, 'lift', 'high', 'lift', i, 'none');
 
       if (ev.param === 'level' && n.type === 'vessel') {
         if (ev.dir === 'high') add(n.id, 'pressure', 'high', 'overfill', i, 'none');
@@ -130,10 +131,10 @@
       const lim = ev.param === 'dry' ? ['flow', 'low'] : [ev.param, ev.dir];
       ev.safeguards = g.edges.filter(e => e.role === 'signal' && (e.from === ev.node || e.to === ev.node))
         .map(e => by.get(e.from === ev.node ? e.to : e.from))
-        .filter(k => INSTRUMENTS.includes(k.type) && k.param === lim[0] && (k.type === 'indicator' || k.limit === lim[1]))
+        .filter(k => INSTRUMENTS.includes(k.type) && !k.off && k.param === lim[0] && (k.type === 'indicator' || k.limit === lim[1]))
         .map(k => ({ id: k.id, type: k.type }));
       if (ev.param === 'pressure' && ev.dir === 'high')
-        for (const e of out(ev.node, 'relief')) ev.safeguards.push({ id: e.to, type: 'relief' });
+        for (const e of out(ev.node, 'relief')) if (!by.get(e.to).off) ev.safeguards.push({ id: e.to, type: 'relief' });
       ev.hazard = isHazard(ev, by.get(ev.node));
       const parent = ev.cause === null ? null : events[ev.cause];
       ev.trip = ev.safeguards.some(s => s.type === 'trip') || !!(parent && parent.trip);
@@ -167,7 +168,18 @@
     return rows;
   }
 
-  const api = { TYPES, ROLES, PARAMS, FAILURES, INSTRUMENTS, normalise, check, trace, study, path };
+  /* HAZOP wording: guide word + parameter. */
+  function deviation(ev) {
+    if (ev.param === 'dry') return { word: 'no', param: 'flow' };
+    return { word: ev.param === 'flow' && ev.dir === 'low' ? 'no' : ev.dir === 'high' ? 'more' : 'less', param: ev.param };
+  }
+  const key = r => [r.node, r.mode, r.event.node, r.event.param].join('|');
+  /* A rating or action belongs to one path and its safeguards. If either changes, the rating must be redone. */
+  const signature = r => r.path.map(e => e.node + '.' + e.param + '.' + e.dir + ':' + e.safeguards.map(s => s.type + s.id).sort().join(',')).join('>');
+  /* Example 5 x 5 matrix. */
+  const risk = (s, l) => { const v = s * l; return v >= 15 ? 'very' : v >= 10 ? 'high' : v >= 5 ? 'medium' : 'low'; };
+
+  const api = { deviation, key, signature, risk, TYPES, ROLES, PARAMS, FAILURES, INSTRUMENTS, normalise, check, trace, study, path };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

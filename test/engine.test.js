@@ -43,3 +43,22 @@ test('bad input is cleaned', () => {
   const g = E.normalise({ nodes: [{ id: 'A', type: 'valve' }, { id: 'A', type: 'pump' }, { id: 'B', type: 'bomb' }, null], edges: [{ from: 'A', to: 'Z' }, null] });
   assert.equal(g.nodes.length, 1); assert.equal(g.edges.length, 0); assert.deepStrictEqual(E.normalise(null).nodes, []);
 });
+test('a trip or relief valve out of service gives no protection', () => {
+  const g = add(copy(S.reactor), { id: 'TSH', type: 'trip', param: 'temp', limit: 'high' }, 'R-101');
+  const gaps = () => E.trace(E.normalise(g), 'V-101', 'shut').events.filter(e => e.gap).length;
+  assert.equal(gaps(), 0);
+  g.nodes.find(n => n.id === 'TSH').off = true; assert.equal(gaps(), 1);
+  g.nodes.find(n => n.id === 'PSV-101').off = true;
+  assert.ok(!E.trace(E.normalise(g), 'V-101', 'shut').events.some(e => e.param === 'lift'));
+});
+test('a rating signature changes when a safeguard changes', () => {
+  const row = g => E.study(g).find(r => E.key(r) === 'V-101|shut|R-101|temp'), g = copy(S.reactor), before = E.signature(row(g));
+  assert.equal(E.signature(row(copy(g))), before);
+  add(g, { id: 'TSH', type: 'trip', param: 'temp', limit: 'high' }, 'R-101');
+  assert.notEqual(E.signature(row(g)), before);
+});
+test('hazard keys are unique and use HAZOP wording', () => {
+  for (const g of Object.values(S)) { const k = E.study(g).filter(r => r.event.hazard).map(E.key); assert.equal(new Set(k).size, k.length); }
+  assert.deepStrictEqual(E.deviation({ param: 'temp', dir: 'high' }), { word: 'more', param: 'temp' });
+  assert.deepStrictEqual([E.risk(1, 1), E.risk(5, 1), E.risk(5, 2), E.risk(5, 3)], ['low', 'medium', 'high', 'very']);
+});

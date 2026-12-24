@@ -20,11 +20,23 @@ You can also open `public/index.html` directly. Everything works that way except
 
 ## Try this
 
-1. On the **Cooled reactor** sample, click **V-101**, then **If V-101 fails shut**.
-2. The effect moves through the reactor to the relief valve. Valvewise reports a gap: the only temperature safeguard is an indicator.
-3. Open **Edit diagram**. Add a **Trip**, choose **Connect from this part**, and click the reactor.
-4. Confirm the diagram and run the same failure. The gap is closed.
-5. Choose **Run every failure** for the full worksheet, in English or Hindi. Export it as CSV or print it.
+1. On the **Cooled reactor** sample, click **V-101**, then **If V-101 fails shut**. The effect moves through the reactor to the relief valve, and a gap is reported: the only temperature safeguard is an indicator.
+2. Click the reactor, **R-101**, to work backwards: every single failure that causes trouble there.
+3. Open **Edit diagram**. Add a **Trip**, choose **Connect from this part**, and click the reactor. Confirm the diagram and run the failure again. The gap is closed.
+4. Click the trip and take it out of service. The gap returns.
+5. Open **Worksheet** to rate each hazard and add actions, then **Risk matrix** and **Report**.
+
+## Features
+
+- **Worksheet** in HAZOP style: equipment, deviation, cause, what happens, safeguards, severity, likelihood, risk and action. Export as CSV.
+- **Ratings stay with the engineer.** Valvewise never guesses severity or likelihood. If the path or its safeguards change, the old rating is dropped.
+- **Risk matrix**, 5 x 5. It is an example. Use your site's own matrix for real work.
+- **Action tracker** with owner, due date and status.
+- **Report** with title block, diagram, matrix, worksheet, actions and signature lines. Print it or save it as PDF.
+- **Protection view**: indicator, alarm, trip and relief valve shown separately, because they do not protect equally.
+- **English and Hindi**, undo and redo, save and open. Work is also kept in the browser between visits.
+
+![Worksheet with ratings](docs/worksheet.png)
 
 ## Reading a diagram photo
 
@@ -37,7 +49,7 @@ The result is only a starting point. Fix it in **Edit diagram** and confirm it b
 | Step | Done by | File |
 | --- | --- | --- |
 | Read the photo | Gemini | `server.js` |
-| Check and confirm | The engineer | `public/app.js` |
+| Check, confirm and rate | The engineer | `public/diagram.js`, `public/views.js` |
 | Trace the failure, find gaps | Fixed rules | `public/engine.js` |
 | Word the result | Fixed phrases | `public/text.js` |
 
@@ -47,7 +59,7 @@ A **gap** is the first hazard on a path with no trip on it or before it. Indicat
 
 ## Limits
 
-- The rules cover direction only (more, less, none). There are no quantities, timings, likelihoods or risk rankings.
+- The rules cover direction only (more, less, none). There are no quantities or timings, and the tool does not estimate likelihood.
 - One failure at a time. Trips are assumed to work.
 - Reverse flow, leaks, corrosion, wrong composition, control loops and human error are not covered.
 - The sample plants are invented. The rules have not been validated against a real or published HAZOP.
