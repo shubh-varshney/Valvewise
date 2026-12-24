@@ -96,7 +96,7 @@
     const w = t(), set = (a, k) => e => { a[k] = e.target.value; App.save(); App.draw(); };
     if (!st.actions.length) return [h('div', { class: 'blank' }, [h('p', {}, w.noAct), h('button', { class: 'main', onclick: () => go('sheet') }, w.study)])];
     const drop = a => { const i = st.actions.indexOf(a); st.actions.splice(i, 1); App.save(); App.draw(); toast(w.removed, w.undo, () => { st.actions.splice(i, 0, a); App.save(); App.draw(); }); };
-    return [table([w.aText, w.owner, w.due, w.aStatus, ''], st.actions.map(a => h('tr', { class: a.status === 'done' ? 'closed' : undefined }, [
+    return [table([w.aText, w.owner, w.due, w.aStatus, ''], st.actions.map(a => h('tr', { class: 's-' + a.status + (a.status === 'done' ? ' closed' : '') }, [
       h('td', { class: 'long' }, [h('input', { value: a.text, maxlength: 300, 'aria-label': w.aText, onchange: set(a, 'text') }), h('small', {}, `${w.source} ${origin(a)}`)]),
       h('td', {}, h('input', { value: a.owner, maxlength: 60, 'aria-label': w.owner, onchange: set(a, 'owner') })),
       h('td', {}, [h('input', { type: 'date', value: a.due, 'aria-label': w.due, onchange: set(a, 'due') }), late(a) && h('span', { class: 'chip warn' }, w.overdue)]),

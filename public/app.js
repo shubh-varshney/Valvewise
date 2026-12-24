@@ -30,7 +30,7 @@
     const dia = st.view === 'diagram';
     document.body.classList.toggle('control', dia); $('#diagram').hidden = !dia; $('#page').hidden = dia;
     if (dia) App.diagram.draw(); else $('#page').replaceChildren(...(st.view === 'home' || st.view === 'build' ? [] : [App.head(st.view)]), ...App.views[st.view]());
-    $('#page').className = 'page-' + st.view; if (st.view !== 'home') App.stopDemo(); if (st.view !== 'build') App.build.leave();
+    $('#page').className = 'page-' + st.view; if ($('#picker').matches(':popover-open')) $('#picker').hidePopover(); if (st.view !== 'home') App.stopDemo(); if (st.view !== 'build') App.build.leave();
   });
 
   /* ---- new study window ---- */

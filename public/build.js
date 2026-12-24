@@ -168,8 +168,9 @@
       svg.replaceChildren(s('defs', {}, s('pattern', { id: 'grid', width: 20, height: 20, patternUnits: 'userSpaceOnUse' }, s('circle', { cx: 10, cy: 10, r: 1, class: 'dot' }))), s('rect', { width: W, height: H, fill: 'url(#grid)' }));
       refs = { pipe: [], ves: {}, read: {}, spin: {}, puff: {} };
       const roles = Sim.roles(g), shapes = g.edges.map((e, i) => route(icon2(by(e.from)), icon2(by(e.to)), roles[i]));
-      g.edges.forEach((e, i) => svg.append(s('path', { class: 'pipe ' + roles[i], d: shapes[i].d })));
-      g.edges.forEach((e, i) => { const f = roles[i] === 'signal' ? null : s('path', { class: 'fluid ' + roles[i], d: shapes[i].d }); refs.pipe.push(f); if (f) svg.append(f, s('path', { class: 'arrow', d: shapes[i].arrow })); });
+      const flows = { nodes: g.nodes.map(n => ({ id: n.id, exothermic: n.kind === 'reactor' })), edges: g.edges.map((e, i) => ({ ...e, role: roles[i] })) }, look = flows.edges.map(e => e.role + (App.diagram.made(flows, e) ? ' made' : ''));
+      g.edges.forEach((e, i) => svg.append(s('path', { class: 'pipe ' + look[i], d: shapes[i].d })));
+      g.edges.forEach((e, i) => { const f = roles[i] === 'signal' ? null : s('path', { class: 'fluid ' + look[i], d: shapes[i].d }); refs.pipe.push(f); if (f) svg.append(f, s('path', { class: 'arrow', d: shapes[i].arrow })); });
       for (const n of g.nodes) {
         const type = t(n), m = icon2(n), [w, hh] = half(m), jacket = type === 'vessel' && g.edges.some((e, i) => e.to === n.id && (roles[i] === 'cooling' || roles[i] === 'heating')), fault = sim.fault[n.id];
         const k = s('g', { class: ['node', type, n.kind, sel === n.id && 'sel', fault && 'origin lit'].filter(Boolean).join(' '), transform: `translate(${n.x} ${n.y})`, tabindex: 0, role: 'button', 'data-id': n.id, 'data-k': 'b' + n.id, 'aria-label': `${n.id}, ${c().kinds[n.kind]}${fault ? ', ' + c().broken : ''}` },

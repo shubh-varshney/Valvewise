@@ -79,10 +79,16 @@
   }
 
   /* mode: undefined = working diagram, 'report' = still copy with gaps marked, 'thumb' = small preview of a sample */
-  /* True for a process pipe downstream of a vessel: it carries product, not feed. */
+  /* True for a process pipe downstream of a reactor: it carries product, not feed. */
   function made(g, e, seen = new Set()) {
     if (e.role !== 'process' || seen.has(e)) return false; seen.add(e);
-    const n = g.nodes.find(x => x.id === e.from); return !!n && (n.type === 'vessel' || g.edges.some(x => x.to === e.from && made(g, x, seen)));
+    const n = g.nodes.find(x => x.id === e.from); return !!n && (!!n.exothermic || g.edges.some(x => x.to === e.from && made(g, x, seen)));
+  }
+  /* What a supply, outlet or vessel holds, as a class name for its colour. */
+  function holds(g, n) {
+    if (n.type === 'vessel') return n.exothermic ? 'reactor' : '';
+    const e = n.type === 'source' ? g.edges.find(x => x.from === n.id) : n.type === 'sink' ? g.edges.find(x => x.to === n.id) : null; if (!e) return '';
+    return { cooling: 'cool', heating: 'hot', relief: 'flare' }[e.role] || (n.type === 'source' ? 'feed' : 'out');
   }
   function drawing(svg, mode, graph, play) {
     const g = graph || st.g, by = new Map(g.nodes.map(n => [n.id, n])), live = !mode, anim = live || mode === 'home', pre = live ? '' : 'h';   // 'home' = the animated demo
@@ -108,7 +114,7 @@
     for (const n of g.nodes) {
       const [w, hh] = half(n), can = live && st.tab === 'fail' && st.ok && Engine.FAILURES[n.type], up = n.type === 'valve' || n.type === 'relief' ? 18 : 8;
       const jacket = n.type === 'vessel' && g.edges.some(e => e.to === n.id && (e.role === 'cooling' || e.role === 'heating'));
-      const cls = ['node', n.type, can && 'can', (lit.has(n.id) || gaps.has(n.id)) && 'lit', run && run.node === n.id && 'origin', run && !lit.has(n.id) && !guard.has(n.id) && !(pl && pl.nodes[n.id].vent) && 'dim', guard.has(n.id) && 'guard', guard.get(n.id) === 'trip' && 'acts', bad.has(n.id) && 'issue', n.off && 'off', live && st.sel === n.id && !run && 'sel'].filter(Boolean).join(' ');
+      const cls = ['node', n.type, holds(g, n), can && 'can', (lit.has(n.id) || gaps.has(n.id)) && 'lit', run && run.node === n.id && 'origin', run && !lit.has(n.id) && !guard.has(n.id) && !(pl && pl.nodes[n.id].vent) && 'dim', guard.has(n.id) && 'guard', guard.get(n.id) === 'trip' && 'acts', bad.has(n.id) && 'issue', n.off && 'off', live && st.sel === n.id && !run && 'sel'].filter(Boolean).join(' ');
       const act = live ? { tabindex: 0, role: 'button', 'data-id': n.id, 'data-k': 'n' + n.id, 'aria-label': `${n.id}, ${t().types[n.type]}${n.label ? ', ' + n.label : ''}${n.off ? ', ' + t().offList : ''}` } : {};
       const k = s('g', { class: cls, transform: `translate(${n.x} ${n.y})`, ...act }, [s('rect', { class: 'halo', x: -w - 8, y: -hh - up, width: 2 * w + 16, height: 2 * hh + up + 8, rx: 8 }), ...shape(n, jacket, pl && pl.nodes[n.id], pre + g.nodes.indexOf(n))]);
       if (n.off) k.append(s('path', { class: 'cross', d: `M${-w} ${-hh}L${w} ${hh}M${w} ${-hh}L${-w} ${hh}` }));
@@ -320,5 +326,5 @@
   }
   function panel() { $('#gate').replaceChildren(...gate()); App.keep(() => $('#panel').replaceChildren(...(st.tab === 'fail' ? failPanel() : editPanel()))); }
 
-  App.diagram = { shape, route, half, draw() { drawSvg(); panel(); }, drawing, start, stop, fit, zoom };
+  App.diagram = { made, shape, route, half, draw() { drawSvg(); panel(); }, drawing, start, stop, fit, zoom };
 })();
