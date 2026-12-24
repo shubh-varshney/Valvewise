@@ -3,38 +3,42 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Valvewise</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 8v16L28 8v16z' fill='%231F5A66'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 8v16L28 8v16z' fill='%23F47A2A'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M3 7v18L29 7v18z"/></svg>Valvewise</h1>
-  <input class="study" data-meta="title" maxlength="80" aria-label="Study title"><span id="state" class="chip"></span>
-  <span class="gapfill"></span>
-  <label><span data-t="sample"></span> <select id="sample"></select></label>
-  <button id="upload" data-t="upload"></button><button id="open" data-t="open"></button><button id="save" data-t="save"></button>
-  <div class="seg" role="group" aria-label="Language"><button data-lang="en" lang="en">English</button><button data-lang="hi" lang="hi">हिन्दी</button></div>
-  <input type="file" id="img" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="json" accept=".json,application/json" hidden>
+  <h1><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M3 7v18L29 7v18z"/></svg>Valvewise</h1>
+  <nav id="views" aria-label="Views"></nav>
+  <div class="tools"><button id="new" data-t="newStudy"></button><button id="save" data-t="save"></button>
+    <div class="seg" role="group" aria-label="Language"><button data-lang="en" lang="en">English</button><button data-lang="hi" lang="hi">हिन्दी</button></div></div>
 </header>
-<nav id="views" aria-label="Views"></nav>
 <p id="msg" role="status" hidden></p>
 <main id="diagram">
   <div class="sheetframe">
-    <div class="board"><svg id="svg" viewBox="0 0 1000 640"></svg></div>
-    <div class="block">
+    <div class="board"><svg id="svg"></svg>
+      <div class="zoom"><button id="zin" data-label="zoomIn">+</button><button id="zout" data-label="zoomOut">−</button><button id="zfit" data-t="fit"></button></div>
       <div class="key"><span class="k process" data-t="kProcess"></span><span class="k cooling" data-t="kCooling"></span><span class="k signal" data-t="kSignal"></span><span class="k fail" data-t="fail"></span></div>
-      <label><span data-t="by"></span><input data-meta="by" maxlength="60"></label>
+    </div>
+    <div class="block">
+      <label class="wide"><span data-t="title"></span><input data-meta="title" maxlength="80"></label>
+      <label><span data-t="by"></span><input data-meta="by" maxlength="60" placeholder="–"></label>
       <label class="short"><span data-t="rev"></span><input data-meta="rev" maxlength="10"></label>
-      <label class="short2"><span data-t="date"></span><input data-meta="date" type="date" required></label>
+      <label class="date"><span data-t="date"></span><input data-meta="date" type="date" required></label>
+      <div class="status"><span id="state" class="chip"></span></div>
     </div>
   </div>
   <aside>
     <div class="top"><div class="seg" role="group" aria-label="Mode"><button data-tab="fail" data-t="fail"></button><button data-tab="edit" data-t="edit"></button></div>
       <span class="gapfill"></span><button id="undo" class="small" data-t="undo"></button><button id="redo" class="small" data-t="redo"></button></div>
-    <div id="gate"></div><div id="panel" aria-live="polite"></div>
+    <div id="gate"></div><div id="panel"></div>
   </aside>
 </main>
 <main id="page" hidden></main>
+<dialog id="start" aria-labelledby="startTitle"></dialog>
+<div id="picker" popover role="dialog"></div>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="img" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="json" accept=".json,application/json" hidden>
 <script src="engine.js"></script><script src="samples.js"></script><script src="text.js"></script>
 <script src="core.js"></script><script src="diagram.js"></script><script src="views.js"></script><script src="app.js"></script>
 </body>

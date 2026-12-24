@@ -5,7 +5,7 @@
   const st = {
     g: null, ok: false, meta: {}, ratings: {}, actions: [], sample: 'reactor', photo: null,   // the study
     lang: 'en', view: 'diagram', tab: 'fail', sel: null, run: null, shown: 0, timer: 0, link: null, linkRole: 'process', filter: 'all', cell: null,   // the screen
-    undo: [], redo: [], last: ''
+    undo: [], redo: [], last: '', playing: false, box: null   // box = visible part of the board
   };
   const t = () => Words.T[st.lang], node = id => st.g.nodes.find(n => n.id === id), $ = s => document.querySelector(s);
 
@@ -23,6 +23,19 @@
   function select(map, val, fn, label) {
     const x = h('select', { onchange: e => fn(e.target.value), 'aria-label': label }, Object.entries(map).map(([k, v]) => h('option', { value: k }, v)));
     x.value = val; return x;
+  }
+  let toastTimer = 0;
+  function toast(text, label, fn) {
+    clearTimeout(toastTimer);
+    const hide = () => { $('#toast').hidden = true; };
+    $('#toast').replaceChildren(h('span', {}, text), ...(label ? [h('button', { onclick: () => { hide(); fn(); } }, label)] : []));
+    $('#toast').hidden = false; toastTimer = setTimeout(hide, 6000);
+  }
+  /* Redrawing replaces buttons. Put the keyboard focus back on the same one. */
+  function keep(fn) {
+    const k = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+    fn();
+    if (k) { const e = [...document.querySelectorAll('[data-k]')].find(x => x.dataset.k === k); if (e && !e.disabled) e.focus({ preventScroll: true }); }
   }
   const msg = m => { $('#msg').textContent = m || ''; $('#msg').hidden = !m; };
 
@@ -46,18 +59,19 @@
   function load(raw, confirmed, opts) {
     clearTimeout(st.timer);
     const o = opts || {};
-    Object.assign(st, unpack(raw), { ok: confirmed, sel: null, run: null, shown: 0, link: null, cell: null, undo: [], redo: [], view: 'diagram', filter: 'all', tab: confirmed ? 'fail' : 'edit', photo: o.photo || null, sample: o.sample || '' });
+    Object.assign(st, unpack(raw), { ok: confirmed, sel: null, run: null, shown: 0, link: null, cell: null, undo: [], redo: [], view: 'diagram', filter: 'all', tab: confirmed ? 'fail' : 'edit', photo: o.photo || null, sample: o.sample || '', playing: false });
+    App.diagram.fit();
     st.last = JSON.stringify(st.g); msg(''); save(); App.draw();
   }
   function note() { const now = JSON.stringify(st.g); if (now !== st.last) { st.undo.push(st.last); if (st.undo.length > 60) st.undo.shift(); st.redo = []; st.last = now; } }
   /* Any edit to the diagram removes the confirmation, so results never come from an unchecked diagram. */
-  function changed() { clearTimeout(st.timer); st.ok = false; st.run = null; st.shown = 0; note(); save(); App.draw(); }
+  function changed() { clearTimeout(st.timer); st.ok = false; st.run = null; st.shown = 0; st.playing = false; note(); save(); App.draw(); }
   /* Moving a part or taking a safeguard out of service does not change what is on the drawing. */
-  function touched() { clearTimeout(st.timer); st.run = null; st.shown = 0; note(); save(); App.draw(); }
+  function touched() { clearTimeout(st.timer); st.run = null; st.shown = 0; st.playing = false; note(); save(); App.draw(); }
   function back(from, to) {
     if (!from.length) return;
     to.push(st.last); st.last = from.pop(); st.g = JSON.parse(st.last); if (st.sel && !node(st.sel)) st.sel = null;
-    st.link = null; st.ok = false; st.run = null; st.shown = 0; st.view = 'diagram'; st.tab = 'edit'; clearTimeout(st.timer); save(); App.draw();
+    st.link = null; st.ok = false; st.run = null; st.shown = 0; st.playing = false; st.view = 'diagram'; st.tab = 'edit'; clearTimeout(st.timer); save(); App.draw();
   }
 
   /* ---- results ---- */
@@ -73,7 +87,7 @@
     const v = st.ratings[Engine.key(r)], good = v && v.sig === Engine.signature(r);
     return good ? { s: v.s, l: v.l, risk: v.s && v.l ? Engine.risk(v.s, v.l) : null } : { s: 0, l: 0, risk: null };
   }
-  function rate(r, part, v) { const now = rating(r); st.ratings[Engine.key(r)] = { s: now.s, l: now.l, [part]: +v, sig: Engine.signature(r) }; save(); App.draw(); }
+  function rate(r, s, l) { if (s) st.ratings[Engine.key(r)] = { s, l, sig: Engine.signature(r) }; else delete st.ratings[Engine.key(r)]; save(); App.draw(); }
   const actionFor = r => st.actions.find(a => a.key === Engine.key(r));
   const devText = ev => { const d = Engine.deviation(ev); return t().dev(t().words[d.word], t().params[d.param]); };
   const causeText = r => `${r.node} ${t().modes[r.mode]}`;
@@ -83,6 +97,6 @@
     return { fail: new Set(rows().map(r => r.node + '|' + r.mode)).size, haz: hz.length, gap: hz.filter(r => r.event.gap).length, rated: hz.filter(r => rating(r).risk).length, open: st.actions.filter(a => a.status !== 'done').length };
   }
 
-  window.App = { st, t, node, $, h, s, select, msg, pack, load, save, stored, today, changed, touched, undo: () => back(st.undo, st.redo), redo: () => back(st.redo, st.undo),
+  window.App = { st, t, node, $, h, s, select, msg, toast, keep, pack, load, save, stored, today, changed, touched, undo: () => back(st.undo, st.redo), redo: () => back(st.redo, st.undo),
     rows, hazards, rating, rate, actionFor, devText, causeText, guards, totals, draw() {} };
 })();

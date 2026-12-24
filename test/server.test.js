@@ -32,3 +32,10 @@ test('both languages have every phrase', () => {
   assert.deepStrictEqual(keys(T.en), keys(T.hi));
   for (const g of Object.values(S)) for (const r of E.study(g)) for (const e of r.path) for (const l of ['en', 'hi']) assert.ok(say(l, e).includes(e.node));
 });
+test('every part type, failure and action status has wording', () => {
+  const T = require('../public/text.js').T || require('../public/text.js').UI, E = require('../public/engine.js');
+  for (const w of [T.en, T.hi]) {
+    for (const [type, modes] of Object.entries(E.FAILURES)) { assert.ok(w.types[type], type); for (const m of modes) assert.ok(w.modes[m], m); }
+    for (const k of ['open', 'doing', 'done']) assert.ok(w.statuses[k], k);
+  }
+});

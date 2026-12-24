@@ -24,7 +24,7 @@ You can also open `public/index.html` directly. Everything works that way except
 2. Click the reactor, **R-101**, to work backwards: every single failure that causes trouble there.
 3. Open **Edit diagram**. Add a **Trip**, choose **Connect from this part**, and click the reactor. Confirm the diagram and run the failure again. The gap is closed.
 4. Click the trip and take it out of service. The gap returns.
-5. Open **Worksheet** to rate each hazard and add actions, then **Risk matrix** and **Report**.
+5. Open **Worksheet**, click **Rate** to place each hazard on the risk grid, and add actions, then **Risk matrix** and **Report**.
 
 ## Features
 
@@ -34,13 +34,14 @@ You can also open `public/index.html` directly. Everything works that way except
 - **Action tracker** with owner, due date and status.
 - **Report** with title block, diagram, matrix, worksheet, actions and signature lines. Print it or save it as PDF.
 - **Protection view**: indicator, alarm, trip and relief valve shown separately, because they do not protect equally.
+- **Playback**: play, pause or step through a failure, and zoom or drag the diagram.
 - **English and Hindi**, undo and redo, save and open. Work is also kept in the browser between visits.
 
 ![Worksheet with ratings](docs/worksheet.png)
 
 ## Reading a diagram photo
 
-Copy `.env.example` to `.env`, add a Gemini API key, and restart. The image is sent to Google's Gemini API, so do not upload confidential drawings. If the model name is refused, set another image-capable model in `GEMINI_MODEL`.
+Choose **New study**, then **Read a photo**. First copy `.env.example` to `.env`, add a Gemini API key, and restart. The image is sent to Google's Gemini API, so do not upload confidential drawings. If the model name is refused, set another image-capable model in `GEMINI_MODEL`.
 
 The result is only a starting point. Fix it in **Edit diagram** and confirm it before any failure can run.
 
