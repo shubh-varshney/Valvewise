@@ -1,0 +1,8 @@
+{
+  "name": "valvewise",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Upload a plant diagram, click a failure, see how it spreads.",
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=20.12" }
+}
