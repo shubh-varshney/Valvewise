@@ -1,6 +1,6 @@
 # Photo credits
 
-All photos are from Wikimedia Commons. They were resized, and the page shows them tinted red. The CC BY-SA photos stay under their own licences.
+All photos are from Wikimedia Commons. They were resized, and the page puts a dark shade over part of each one so the text can be read. The CC BY-SA photos stay under their own licences.
 
 | File | Author | Licence | Original |
 | --- | --- | --- | --- |

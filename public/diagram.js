@@ -79,6 +79,11 @@
   }
 
   /* mode: undefined = working diagram, 'report' = still copy with gaps marked, 'thumb' = small preview of a sample */
+  /* True for a process pipe downstream of a vessel: it carries product, not feed. */
+  function made(g, e, seen = new Set()) {
+    if (e.role !== 'process' || seen.has(e)) return false; seen.add(e);
+    const n = g.nodes.find(x => x.id === e.from); return !!n && (n.type === 'vessel' || g.edges.some(x => x.to === e.from && made(g, x, seen)));
+  }
   function drawing(svg, mode, graph, play) {
     const g = graph || st.g, by = new Map(g.nodes.map(n => [n.id, n])), live = !mode, anim = live || mode === 'home', pre = live ? '' : 'h';   // 'home' = the animated demo
     svg.replaceChildren();
@@ -94,8 +99,8 @@
     const pl = anim ? Live.plant(g, ev) : null, guard = new Map(ev.flatMap(e => e.safeguards.map(k => [k.id, k.type])));
     if (anim) svg.style.setProperty('--now', -(performance.now() % 100000) + 'ms');   // keeps motion smooth across redraws
     const dim = on => (run && !on ? ' dim' : '');
-    for (const { e, on, r } of lines) svg.append(s('path', { class: `pipe ${e.role}${on ? ' lit' : ''}${dim(on)}`, d: r.d }));
-    if (anim) for (const { e, on, r } of lines) { const f = pl.pipes[g.edges.indexOf(e)]; if (f !== null && f >= 0) svg.append(s('path', { class: `fluid ${e.role}${f > 0 ? ' fast' : ''}${on ? ' lit' : ''}${dim(on)}`, d: r.d })); }
+    for (const { e, on, r } of lines) svg.append(s('path', { class: `pipe ${e.role}${made(g, e) ? ' made' : ''}${on ? ' lit' : ''}${dim(on)}`, d: r.d }));
+    if (anim) for (const { e, on, r } of lines) { const f = pl.pipes[g.edges.indexOf(e)]; if (f !== null && f >= 0) svg.append(s('path', { class: `fluid ${e.role}${made(g, e) ? ' made' : ''}${f > 0 ? ' fast' : ''}${on ? ' lit' : ''}${dim(on)}`, d: r.d })); }
     if (now && now.cause !== null) for (const { e, on, ahead, r } of lines) { const p = run.events[now.cause].node; if (on && (e.from === p && e.to === now.node || e.to === p && e.from === now.node)) svg.append(s('path', { class: 'pulse' + (ahead ? '' : ' rev'), d: r.d, pathLength: 100 })); }
     for (const { e, on, r } of lines) if (e.role !== 'signal') svg.append(s('path', { class: 'arrow' + (on ? ' lit' : '') + dim(on), d: r.arrow }));
     const bad = new Set(live && !st.ok ? Engine.check(g).filter(i => i.code !== 'norelief').map(i => i.node) : []);
